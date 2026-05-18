@@ -39,4 +39,4 @@ The training covers 43 lessons across 11 modules:
 
 ## Live Site
 
-[greg-oyan.github.io/tech-fluency-60](https://greg-oyan.github.io/tech-fluency-60)
+[greg-oyan.github.io/tech-fluency](https://greg-oyan.github.io/tech-fluency)
