@@ -15,12 +15,17 @@ Most nontechnical professionals are told to “learn to code” when what they a
 
 The training covers 43 lessons across 11 modules:
 
-1. **What Software Actually Is** — State, logic, and interface. Frontend vs backend. How web apps work. The building blocks (HTML, CSS, JavaScript).
-2. **How Software Gets Built** — Git and version control. Branches, commits, and pull requests. Local vs deployed environments. Why estimates are always wrong.
+1. **What Software Actually Is** — State, logic, and interface. Frontend vs backend. How web apps work. HTML, CSS, and JavaScript in plain English.
+2. **How Software Gets Built** — Git and GitHub. Dev, staging, and production environments. CI/CD and deployment. Unit, integration, and end-to-end testing.
 3. **The Stuff That Makes It Hard** — APIs. Databases and persistence. Permissions and edge cases. Technical debt.
-4. **AI Products Are Still Software** — Probabilistic models vs deterministic systems. Prompts, workflows, and agents. Retrieval, structured output, and tools. Why demos lie and products are hard.
-5. **Inside AI Agents** — The agent taxonomy. The three architectural layers (brain, menu, hands). The agent loop. Tool routing, grounding, and how agents fail. The vocabulary.
-6. **How to Talk to Technical People** — Good questions vs bad questions. Signals that build or destroy credibility. Knowing when you're out of your depth.
+4. **Data — The Real Foundation** — SQL and relational databases. NoSQL and document stores. Data lakes, warehouses, and the analytics stack. Pipelines and ETL.
+5. **Cloud & Infrastructure** — What "the cloud" actually means. Servers, containers, and serverless. Scaling. Monitoring and uptime.
+6. **Security & Privacy** — Authentication vs authorization. Common vulnerabilities in plain English. Privacy and compliance.
+7. **Product Management & Agile** — Sprints and how teams actually work. Roadmaps, backlogs, and prioritization. User stories and acceptance criteria. The PM-engineering relationship.
+8. **AI Products Are Still Software** — Probabilistic models vs deterministic systems. Prompting, workflows, and agents. MCPs. RAG, structured output, and grounding. Why demos lie.
+9. **Inside AI Agents** — What people mean by "agent". The three layers: brain, menu, hands. The agent loop. Tool routing and how agents fail. Vocabulary lock-in.
+10. **How to Talk to Technical People** — Good questions vs bad questions. Signals that build credibility. Signals that destroy credibility. Knowing when you're out of your depth.
+11. **Putting It All Together** — How everything connects. Where to go from here.
 
 ## Features
 
