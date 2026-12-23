@@ -56,6 +56,7 @@ To run the checks, use Node.js 20 and Python 3:
 npm ci
 npx playwright install chromium
 npm run lint
+npm run validate:content
 npm audit --omit=dev
 npm test
 ```
@@ -63,5 +64,9 @@ npm test
 ## Limits
 
 - Progress is saved in browser storage for the current site and browser profile. Clearing that storage removes progress. If the browser blocks storage, progress is kept only until the page is closed or reloaded.
-- The course remains usable offline once the page is open, but a fresh load is not guaranteed without an internet connection.
+- After disconnecting, you can keep reading loaded lessons. A fresh page load or a lesson you have not opened yet may require reconnecting.
 - The browser checks use Chromium. The accessibility scans cover representative views, not every lesson.
+
+## Backing Up Progress
+
+Use **Export progress** in the sidebar to download a JSON backup. Use **Import progress** to restore a backup on this or another browser. Importing a valid backup replaces the progress currently shown on that browser. These files are read and written on your device; they are not uploaded.

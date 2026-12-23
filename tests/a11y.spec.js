@@ -36,6 +36,7 @@ for (const [device, viewport] of Object.entries({
 test('desktop module headers and lesson controls work with Tab, Enter, and Space', async ({ page }) => {
   await page.goto('/');
   const header = page.getByRole('button', { name: /1\. What Software Actually Is/i });
+  await expect(header).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(header).toBeFocused();
   await page.keyboard.press('Enter');
@@ -59,6 +60,7 @@ test('mobile menu is keyboard accessible and closed sidebar controls are skipped
   await page.goto('/');
   const menu = page.getByRole('button', { name: 'Menu', exact: true });
   const header = page.getByRole('button', { name: /1\. What Software Actually Is/i });
+  await expect(page.getByRole('button', { name: /Start learning/ })).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(menu).toBeFocused();
   await page.keyboard.press('Space');

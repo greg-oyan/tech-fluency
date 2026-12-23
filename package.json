@@ -2,13 +2,15 @@
   "name": "tech-fluency",
   "private": true,
   "scripts": {
-    "lint": "node --check playwright.config.js && find tests -name '*.js' -type f -exec sh -c 'for file do node --check \"$file\" || exit 1; done' sh {} +",
+    "lint": "node --check playwright.config.js && node --check scripts/validate-content.mjs && find tests -name '*.js' -type f -exec sh -c 'for file do node --check \"$file\" || exit 1; done' sh {} +",
     "test": "playwright test",
     "test:a11y": "playwright test tests/a11y.spec.js",
-    "test:perf": "playwright test tests/perf.spec.js"
+    "test:perf": "playwright test tests/perf.spec.js",
+    "validate:content": "node scripts/validate-content.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
-    "@playwright/test": "1.66.1"
+    "@playwright/test": "1.66.1",
+    "ajv": "8.20.0"
   }
 }

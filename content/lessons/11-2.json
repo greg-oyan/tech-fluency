@@ -1,0 +1,6 @@
+{
+  "id": "11.2",
+  "moduleId": 11,
+  "title": "Where to go from here",
+  "body": "\n<p>This course gave you conceptual fluency — the ability to understand, discuss, and make decisions about technology. The next step is <strong>applied fluency</strong> — using what you know in real situations.</p>\n<p>Some concrete next steps: Learn basic SQL. Even a few hours of practice with SELECT, WHERE, JOIN, and GROUP BY will let you query data yourself instead of waiting for reports. Set up a GitHub account and push a project — even a simple HTML file. The act of committing, pushing, and deploying will cement concepts that are currently theoretical. Read your company's postmortem reports if they're available — they're the best education in how systems actually fail. Sit in on a sprint planning session and follow the discussion with your new vocabulary. Ask an engineer to walk you through one pull request — not to review the code, but to understand the process.</p>\n<p>The people who grow the fastest are the ones who can accurately map their own knowledge boundaries and systematically expand them where it matters most. You now have the map. Go explore the territory.</p>\n<div class=\"callout\">\n<strong>One person can carry an idea all the way to reality. Now you know enough about the machinery to do it.</strong>\n</div>"
+}

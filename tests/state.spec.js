@@ -4,9 +4,14 @@ test('offline status appears on disconnect and clears on reconnect', async ({ pa
   await page.goto('/');
   const status = page.getByRole('status');
   await expect(status).toBeEmpty();
+  await page.getByRole('button', { name: /Start learning/ }).click();
+  await expect(page.locator('.lesson-title')).toHaveText('Software is state + logic + interface');
+  await page.getByRole('button', { name: /Next/ }).click();
+  await expect(page.locator('.lesson-title')).toHaveText('Frontend vs backend');
   await context.setOffline(true);
   await expect(status).toHaveText('Offline');
-  await page.getByRole('button', { name: /Start learning/ }).click();
+  await page.getByRole('button', { name: /Prev/ }).click();
+  await expect(page.locator('.lesson-title')).toHaveText('Software is state + logic + interface');
   await page.getByRole('button', { name: 'Mark complete' }).click();
   await expect(page.locator('#progress-pct')).toHaveText('2%');
   await context.setOffline(false);

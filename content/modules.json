@@ -1,0 +1,609 @@
+[
+  {
+    "id": 1,
+    "title": "What Software Actually Is",
+    "time": "15 min",
+    "lessons": [
+      {
+        "id": "1.1",
+        "title": "Software is state + logic + interface"
+      },
+      {
+        "id": "1.2",
+        "title": "Frontend vs backend"
+      },
+      {
+        "id": "1.3",
+        "title": "What web apps actually are"
+      },
+      {
+        "id": "1.4",
+        "title": "HTML, CSS, and JavaScript in plain English"
+      }
+    ],
+    "scenario": {
+      "situation": "You're in a meeting with a designer and a developer. The designer shows a mockup of a new dashboard. The developer says \"the data is already available through the API — it's mostly a frontend build.\" The designer asks for some animations on the charts. The developer hesitates and says \"that depends on the library we use.\"",
+      "prompt": "What's actually being discussed here?",
+      "options": [
+        {
+          "text": "The backend needs to be rebuilt to support the new dashboard",
+          "id": "a"
+        },
+        {
+          "text": "The data (backend) already exists; the work is in building the visual interface (frontend) with HTML/CSS/JS, and the animation complexity depends on which JavaScript framework or library they choose",
+          "id": "b",
+          "correct": true
+        },
+        {
+          "text": "The designer is asking for something impossible",
+          "id": "c"
+        },
+        {
+          "text": "They need to hire a specialist for animations",
+          "id": "d"
+        }
+      ],
+      "explanation": "The developer is saying the backend work is done — the API already provides the data. The remaining work is frontend: building the visual layout (HTML/CSS) and making it interactive (JavaScript). The hesitation about animations is because different JavaScript charting libraries have different animation capabilities. This is a classic frontend scoping conversation."
+    },
+    "quiz": {
+      "questions": [
+        {
+          "q": "A user reports that the app shows the wrong account balance. Where does the investigation most likely start?",
+          "options": [
+            "The CSS styling of the balance display",
+            "The backend logic or database where the balance is calculated and stored",
+            "The user's browser settings",
+            "The frontend animation code"
+          ],
+          "correct": 1,
+          "explanation": "A wrong balance is a data/logic issue, not a display issue. The investigation starts at the backend — the database (state) and the calculation logic. If the correct number is in the database but shows wrong on screen, then it's a frontend issue, but you start with the source of truth."
+        },
+        {
+          "q": "What's the relationship between HTML, CSS, and JavaScript?",
+          "options": [
+            "They're three different programming languages that do the same thing",
+            "HTML is structure, CSS is styling, JavaScript is behavior — they work together to create web pages",
+            "You only need JavaScript; HTML and CSS are outdated",
+            "HTML runs on the server, CSS and JavaScript run in the browser"
+          ],
+          "correct": 1,
+          "explanation": "HTML provides structure (what's on the page), CSS provides styling (how it looks), and JavaScript provides behavior (what happens when you interact). All three run in the browser and work together."
+        }
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "title": "How Software Gets Built",
+    "time": "15 min",
+    "lessons": [
+      {
+        "id": "2.1",
+        "title": "Git and GitHub"
+      },
+      {
+        "id": "2.2",
+        "title": "Environments: dev, staging, production"
+      },
+      {
+        "id": "2.3",
+        "title": "CI/CD and deployment"
+      },
+      {
+        "id": "2.4",
+        "title": "Testing: unit, integration, end-to-end"
+      }
+    ],
+    "scenario": {
+      "situation": "A developer says \"I'll put up a PR this afternoon.\" The product manager asks \"So it'll be live today?\" The developer looks uncomfortable.",
+      "prompt": "What's the miscommunication here?",
+      "options": [
+        {
+          "text": "The developer is being lazy and doesn't want to ship",
+          "id": "a"
+        },
+        {
+          "text": "A PR (pull request) is a request for code review — the code still needs to be reviewed, approved, merged, tested in staging, and deployed before it's \"live.\" PR ≠ deployed.",
+          "id": "b",
+          "correct": true
+        },
+        {
+          "text": "The PM should insist on faster deployment",
+          "id": "c"
+        },
+        {
+          "text": "PRs always go live the same day",
+          "id": "d"
+        }
+      ],
+      "explanation": "This is one of the most common miscommunications in software teams. A PR means the code is written but needs review, approval, and then must go through the deployment pipeline (CI/CD → staging → production). Depending on the team's process, this could take hours or days. The developer isn't stalling — the process exists to catch bugs before they reach users."
+    },
+    "quiz": {
+      "questions": [
+        {
+          "q": "A colleague says 'the fix is merged but not deployed yet.' What does this mean?",
+          "options": [
+            "The fix doesn't work",
+            "The code change has been reviewed and added to the official codebase, but hasn't been pushed to the live (production) system yet",
+            "The developer forgot to finish the fix",
+            "The fix is live and users can see it"
+          ],
+          "correct": 1,
+          "explanation": "A branch is a parallel copy. A PR (pull request) is a request for the team to review changes before they merge into the official codebase. Nothing goes live until it's reviewed and merged."
+        },
+        {
+          "q": "Your developer estimated a feature would take 3 days. It's day 5 and they say they found unexpected complexity. The best response is:",
+          "options": [
+            "Ask them to work overtime to meet the original estimate",
+            "Ask what they discovered and how it changes the scope",
+            "Assume they're padding the estimate",
+            "Assign it to a different developer"
+          ],
+          "correct": 1,
+          "explanation": "Discovering complexity mid-build is normal, not a failure. The productive response is understanding what changed and adjusting plans accordingly. The worst response is treating the original estimate as a commitment."
+        }
+      ]
+    }
+  },
+  {
+    "id": 3,
+    "title": "The Stuff That Makes It Hard",
+    "time": "15 min",
+    "lessons": [
+      {
+        "id": "3.1",
+        "title": "APIs — how systems talk to each other"
+      },
+      {
+        "id": "3.2",
+        "title": "Databases and persistence"
+      },
+      {
+        "id": "3.3",
+        "title": "Permissions and edge cases"
+      },
+      {
+        "id": "3.4",
+        "title": "Technical debt and why 'just fix it' isn't simple"
+      }
+    ],
+    "scenario": {
+      "situation": "You're in a product meeting. The PM wants to add a \"share via link\" feature to the dashboard. A developer says \"that's at least two weeks.\" The PM says \"it's just a link — how can it be two weeks?\" The developer starts listing edge cases: permissions (who can see shared links?), expiration (do links expire?), analytics (do we track who clicks?), authentication (can non-users access shared content?), revocation (can you un-share something?).",
+      "prompt": "What's the best response?",
+      "options": [
+        {
+          "text": "Side with the PM — it really should be simpler than two weeks",
+          "id": "a"
+        },
+        {
+          "text": "Ask the developer which of those edge cases are must-haves for v1 and which can wait",
+          "id": "b",
+          "correct": true
+        },
+        {
+          "text": "Tell the developer to just build the basic version without those concerns",
+          "id": "c"
+        },
+        {
+          "text": "Table the discussion until you can get a more detailed estimate",
+          "id": "d"
+        }
+      ],
+      "explanation": "The developer is right that all those concerns are real. The PM is right that shipping something is better than shipping nothing. The productive move is scoping: which edge cases are critical for launch (probably permissions and authentication) and which can be v2 (analytics, expiration, revocation)? This is how experienced leaders navigate the tension between \"ship fast\" and \"build it right.\""
+    },
+    "quiz": {
+      "questions": [
+        {
+          "q": "A developer says \"we need to migrate the database.\" What does this mean?",
+          "options": [
+            "Move the database to a different server",
+            "Change the structure of the database (add/remove/modify tables or columns) while preserving existing data",
+            "Delete old data to make room for new data",
+            "Switch from one database vendor to another"
+          ],
+          "correct": 1,
+          "explanation": "Database migrations change the schema (structure) while keeping the data intact. It's delicate because the database is live and serving users while you're modifying it."
+        },
+        {
+          "q": "What is technical debt?",
+          "options": [
+            "The cost of servers and cloud infrastructure",
+            "Money owed to technology vendors",
+            "The accumulated cost of shortcuts and workarounds that make future changes harder",
+            "The budget allocated for fixing bugs"
+          ],
+          "correct": 2,
+          "explanation": "Technical debt is a metaphor for the compounding cost of expedient decisions. Like financial debt, it's sometimes worth taking on strategically — but it always has to be paid back eventually."
+        }
+      ]
+    }
+  },
+  {
+    "id": 4,
+    "title": "Data — The Real Foundation",
+    "time": "20 min",
+    "lessons": [
+      {
+        "id": "4.1",
+        "title": "SQL and relational databases — deeper dive"
+      },
+      {
+        "id": "4.2",
+        "title": "NoSQL, document stores, and when to use what"
+      },
+      {
+        "id": "4.3",
+        "title": "Data lakes, data warehouses, and the analytics stack"
+      },
+      {
+        "id": "4.4",
+        "title": "Data pipelines, ETL, and why 'just pull the data' isn't simple"
+      }
+    ],
+    "quiz": {
+      "questions": [
+        {
+          "q": "What's the primary difference between a data warehouse and a data lake?",
+          "options": [
+            "A warehouse is in the cloud, a lake is on-premise",
+            "A warehouse stores structured, cleaned data for analysis; a lake stores raw data in any format",
+            "A warehouse is for big companies, a lake is for startups",
+            "They're the same thing with different branding"
+          ],
+          "correct": 1,
+          "explanation": "Warehouses (Snowflake, BigQuery) are optimized for structured queries. Lakes (S3, Azure Data Lake) store everything raw. Most companies use both — the lake for storage, the warehouse for analysis."
+        },
+        {
+          "q": "Your marketing team says 10,000 signups this month. Your product team says 8,000. What's the most likely explanation?",
+          "options": [
+            "Someone is lying",
+            "The teams are defining \"signup\" differently or pulling from different data sources",
+            "The product database lost 2,000 records",
+            "Marketing is counting duplicates"
+          ],
+          "correct": 1,
+          "explanation": "Data discrepancies almost always come from different definitions, different source systems, or different pipeline timing. The first step is always \"how are we each defining this metric?\""
+        }
+      ]
+    }
+  },
+  {
+    "id": 5,
+    "title": "Cloud & Infrastructure",
+    "time": "15 min",
+    "lessons": [
+      {
+        "id": "5.1",
+        "title": "What 'the cloud' actually means"
+      },
+      {
+        "id": "5.2",
+        "title": "Servers, containers, and serverless"
+      },
+      {
+        "id": "5.3",
+        "title": "Scaling — why 'just add more servers' isn't simple"
+      },
+      {
+        "id": "5.4",
+        "title": "Monitoring, uptime, and why things break"
+      }
+    ],
+    "quiz": {
+      "questions": [
+        {
+          "q": "A developer says \"we can deploy that as a Lambda function.\" What are they suggesting?",
+          "options": [
+            "Running it on a dedicated server 24/7",
+            "Running it as serverless code that only executes when triggered, with no server management",
+            "Running it in a Docker container",
+            "Running it on the developer's local machine"
+          ],
+          "correct": 1,
+          "explanation": "AWS Lambda (and similar services) run your code only when needed — triggered by events, API calls, or schedules. You don't manage any servers. You pay only for execution time."
+        },
+        {
+          "q": "Your site goes from 1,000 to 100,000 daily users. What's the first thing the engineering team likely needs?",
+          "options": [
+            "A bigger office",
+            "Load balancing and caching to distribute traffic across multiple servers",
+            "A complete rewrite of the application",
+            "A new domain name"
+          ],
+          "correct": 1,
+          "explanation": "Horizontal scaling (load balancers to distribute traffic, caching to reduce redundant computation) is the standard first response to traffic growth. A complete rewrite is almost never the right first move."
+        }
+      ]
+    }
+  },
+  {
+    "id": 6,
+    "title": "Security & Privacy",
+    "time": "12 min",
+    "lessons": [
+      {
+        "id": "6.1",
+        "title": "Authentication vs authorization"
+      },
+      {
+        "id": "6.2",
+        "title": "Common vulnerabilities in plain English"
+      },
+      {
+        "id": "6.3",
+        "title": "Privacy, compliance, and why engineers care"
+      }
+    ],
+    "quiz": {
+      "questions": [
+        {
+          "q": "Your app returns a \"403 Forbidden\" error when a logged-in user tries to access a page. What's happening?",
+          "options": [
+            "The user's password is wrong",
+            "The server is down",
+            "The user is authenticated but not authorized to access that resource",
+            "The page doesn't exist"
+          ],
+          "correct": 2,
+          "explanation": "403 means the server knows who you are (authentication succeeded) but you don't have permission (authorization denied). 401 would mean authentication failed. 404 would mean the page doesn't exist."
+        }
+      ]
+    }
+  },
+  {
+    "id": 7,
+    "title": "Product Management & Agile",
+    "time": "15 min",
+    "lessons": [
+      {
+        "id": "7.1",
+        "title": "Agile, sprints, and how teams actually work"
+      },
+      {
+        "id": "7.2",
+        "title": "Roadmaps, backlogs, and prioritization"
+      },
+      {
+        "id": "7.3",
+        "title": "User stories, acceptance criteria, and 'definition of done'"
+      },
+      {
+        "id": "7.4",
+        "title": "The PM-engineering relationship"
+      }
+    ],
+    "scenario": {
+      "situation": "You're reviewing the sprint backlog. There are 12 items, and the team's velocity suggests they can complete about 8 points this sprint. Three stakeholders each insist their item is the highest priority. One is a revenue-impacting bug, one is a feature requested by the biggest client, and one is a security vulnerability flagged by the engineering team.",
+      "prompt": "How do you prioritize?",
+      "options": [
+        {
+          "text": "The revenue bug — money comes first",
+          "id": "a"
+        },
+        {
+          "text": "The client feature — losing the biggest client would be worse",
+          "id": "b"
+        },
+        {
+          "text": "The security vulnerability — risk of breach outweighs both",
+          "id": "c",
+          "correct": true
+        },
+        {
+          "text": "Split the sprint evenly across all three",
+          "id": "d"
+        }
+      ],
+      "explanation": "Option C. Security vulnerabilities represent existential risk — a breach can damage reputation, trigger regulatory action, and cost far more than lost revenue or a delayed feature. The revenue bug is second priority (it's actively costing money), and the client feature is third (important but not urgent if the client isn't about to churn). This is a case where the right answer isn't the one that feels most productive — it's the one that reduces the highest risk."
+    },
+    "quiz": {
+      "questions": [
+        {
+          "q": "A team's sprint velocity is 20 points. A stakeholder wants a 15-point feature and a 10-point feature in the same sprint. What's the right response?",
+          "options": [
+            "Commit to both — the team will figure it out",
+            "Explain that 25 points exceeds capacity and ask which is higher priority",
+            "Split both features in half across two sprints",
+            "Add more developers to increase velocity"
+          ],
+          "correct": 1,
+          "explanation": "Overcommitting to exceed velocity leads to burnout, cut corners, and missed sprints. Velocity is an empirical measure — it's what the team can reliably deliver. The productive move is prioritization, not wishful thinking."
+        }
+      ]
+    }
+  },
+  {
+    "id": 8,
+    "title": "AI Products Are Still Software",
+    "time": "20 min",
+    "lessons": [
+      {
+        "id": "8.1",
+        "title": "AI is workflows around probabilistic models"
+      },
+      {
+        "id": "8.2",
+        "title": "Prompting vs workflows vs agents"
+      },
+      {
+        "id": "8.3",
+        "title": "MCPs — the Model Context Protocol"
+      },
+      {
+        "id": "8.4",
+        "title": "RAG, structured output, and grounding"
+      },
+      {
+        "id": "8.5",
+        "title": "Why demos lie and products are hard"
+      }
+    ],
+    "quiz": {
+      "questions": [
+        {
+          "q": "What is MCP (Model Context Protocol)?",
+          "options": [
+            "A way to encrypt AI model weights",
+            "A standardized protocol for connecting AI models to external tools and data sources",
+            "A new AI model from Anthropic",
+            "A security framework for AI applications"
+          ],
+          "correct": 1,
+          "explanation": "MCP is an open standard — like USB for AI. It provides a universal way for AI applications to connect to tools (databases, APIs, file systems) without custom integrations for each model-tool combination."
+        },
+        {
+          "q": "A startup shows you a demo where their AI agent perfectly handles a complex customer service interaction. What should you ask?",
+          "options": [
+            "\"Can I invest?\"",
+            "\"How does it handle edge cases, errors, and inputs outside the demo scenario?\"",
+            "\"Which model are you using?\"",
+            "\"How many customers do you have?\""
+          ],
+          "correct": 1,
+          "explanation": "Demos are curated. The real test is how the system handles the messy, unpredictable reality of actual users. Edge case handling, error recovery, and cost at scale are what separate demos from products."
+        },
+        {
+          "q": "RAG (Retrieval-Augmented Generation) is best described as:",
+          "options": [
+            "A new type of AI model",
+            "Searching for relevant information before generating a response, so the AI's answer is grounded in actual data",
+            "A way to make AI models smaller",
+            "A database technology"
+          ],
+          "correct": 1,
+          "explanation": "RAG retrieves relevant documents or data first, then feeds them to the model as context. This grounds the response in real information rather than relying on the model's training data alone."
+        }
+      ]
+    }
+  },
+  {
+    "id": 9,
+    "title": "Inside AI Agents",
+    "time": "18 min",
+    "lessons": [
+      {
+        "id": "9.1",
+        "title": "What people mean when they say 'agent'"
+      },
+      {
+        "id": "9.2",
+        "title": "The three layers: brain, menu, hands"
+      },
+      {
+        "id": "9.3",
+        "title": "The agent loop"
+      },
+      {
+        "id": "9.4",
+        "title": "Tool routing and how agents fail"
+      },
+      {
+        "id": "9.5",
+        "title": "Vocabulary lock-in"
+      }
+    ],
+    "scenario": {
+      "situation": "A senior leader asks you to \"build an AI agent\" for the team's repetitive project management work — drafting weekly status updates, summarizing meeting notes, and flagging overdue tasks. The team has access to OpenAI's API. The company's data lives in SharePoint and Microsoft Teams. Budget is approved. They want a demo in three weeks.",
+      "prompt": "What's the first move?",
+      "options": [
+        {
+          "text": "Start building an autonomous LLM-in-a-loop system with tool calls into SharePoint and Teams",
+          "id": "a"
+        },
+        {
+          "text": "Clarify whether the leader wants a true agent (autonomous, harder to govern, more capable) or a workflow (you script the steps, the LLM fills in content, ships faster, easier to audit) — and confirm whether the company permits sending internal data to OpenAI's API",
+          "id": "b",
+          "correct": true
+        },
+        {
+          "text": "Decline because public sector data sovereignty rules don't allow it",
+          "id": "c"
+        },
+        {
+          "text": "Buy a vendor product instead of building anything internally",
+          "id": "d"
+        }
+      ],
+      "explanation": "90% of \"build an AI agent\" requests in corporate settings are actually workflow requests, and the requester doesn't know the difference. Clarifying the tier before scoping matters because the engineering, eval, and governance investments are wildly different. The second part — checking data permissions before designing the system — is the table-stakes enterprise question. The leader said \"OpenAI's API,\" but you don't know yet if compliance has approved sending internal data there. Anyone who can ask both questions cleanly is doing real product work, not just demo-driven development."
+    },
+    "quiz": {
+      "questions": [
+        {
+          "q": "A vendor pitches you their \"AI agent\" for invoice processing. In the demo, it reads an invoice, extracts fields, checks them against a database, and routes for approval. When you ask how the system handles unusual edge cases, the vendor says \"the workflow handles it.\" What did the vendor just reveal?",
+          "options": [
+            "It's a fully autonomous AI agent",
+            "It's a workflow with LLM components — the word \"agent\" was marketing language",
+            "It's a context wrapper around a chatbot",
+            "It's a retrieval-augmented generation system"
+          ],
+          "correct": 1,
+          "explanation": "The vendor's own language gave it away — they called it a workflow. The system has predetermined steps with LLM calls inside them. That's a workflow, not an autonomous agent. Both are useful, and workflows are often the right choice — but they have very different engineering, eval, and operational profiles. Spotting the giveaway language is a real professional skill in vendor conversations."
+        },
+        {
+          "q": "A small open-source model in your air-gapped agent is given a web_search tool. When asked \"Who is the current president?\", it answers from its 2023 training data — confidently and wrongly. What is this failure called, and what's the fix?",
+          "options": [
+            "Hallucination — fix it by switching to a larger model",
+            "Tool avoidance — fix it by iterating on the tool description and system prompt until the model reliably routes time-sensitive queries to web_search",
+            "Latency timeout — fix it by giving the tool more time to respond",
+            "Context overflow — fix it by reducing the input size"
+          ],
+          "correct": 1,
+          "explanation": "This specific failure — model answers from parametric memory instead of invoking an available tool — is called tool avoidance. It's especially common in small models because they have stronger biases toward generating from their own training data. The fix is prompt engineering on the tool description and the system prompt, plus eval probes (queries with known-current answers) to surface the failure reliably during iteration. Switching to a larger model also fixes it but isn't an option in air-gapped environments."
+        }
+      ]
+    }
+  },
+  {
+    "id": 10,
+    "title": "How to Talk to Technical People",
+    "time": "15 min",
+    "lessons": [
+      {
+        "id": "10.1",
+        "title": "Good questions vs bad questions"
+      },
+      {
+        "id": "10.2",
+        "title": "Signals that build credibility"
+      },
+      {
+        "id": "10.3",
+        "title": "Signals that destroy credibility"
+      },
+      {
+        "id": "10.4",
+        "title": "Knowing when you're out of your depth"
+      }
+    ],
+    "quiz": {
+      "questions": [
+        {
+          "q": "An engineer gives a 3-week estimate. Your manager wants it in 1 week. The best response is:",
+          "options": [
+            "Tell the engineer to work faster",
+            "Ask the engineer what scope reduction would make 1 week feasible",
+            "Promise 1 week to the manager and hope for the best",
+            "Find a different engineer"
+          ],
+          "correct": 1,
+          "explanation": "The productive move is scoping: \"What could we ship in one week that delivers the most value?\" This respects both the business need and the engineering reality. Promising what can't be delivered helps no one."
+        }
+      ]
+    }
+  },
+  {
+    "id": 11,
+    "title": "Putting It All Together",
+    "time": "10 min",
+    "lessons": [
+      {
+        "id": "11.1",
+        "title": "How everything connects"
+      },
+      {
+        "id": "11.2",
+        "title": "Where to go from here"
+      }
+    ]
+  }
+]
