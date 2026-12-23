@@ -1,0 +1,187 @@
+[
+  {
+    "id": "pull-request",
+    "title": "Pull Request",
+    "subtitle": "Read the change before you read the green checks.",
+    "heading": "Require store access before changing pickup status",
+    "branch": "feature/pickup-store-access",
+    "diff": "diff --git a/app/pickups.ts b/app/pickups.ts\n--- a/app/pickups.ts\n+++ b/app/pickups.ts\n@@ -41,2 +41,5 @@ updatePickupStatus\n   const pickup = await pickups.findById(pickupId);\n+  if (!pickup || !staff.canAccessStore(pickup.storeId)) {\n+    return response.notFound();\n+  }\n   return pickups.markCollected(pickup.id);",
+    "checks": [
+      {
+        "name": "Unit · pickup status",
+        "status": "Passed"
+      },
+      {
+        "name": "Browser · collect a sample pickup",
+        "status": "Passed"
+      },
+      {
+        "name": "Integration · deny cross-store access",
+        "status": "Pending"
+      }
+    ],
+    "comments": [
+      {
+        "role": "Security reviewer",
+        "text": "Please add a test with a staff account from a different store. It should not change status or learn whether the pickup exists."
+      },
+      {
+        "role": "Operations reviewer",
+        "text": "What will the store see if the update fails? Please demonstrate a safe retry before enabling the pilot."
+      }
+    ],
+    "notes": [
+      {
+        "title": "Read the diff",
+        "text": "Lines starting with + are additions. The server checks that the staff member can access the pickup’s store before changing its status."
+      },
+      {
+        "title": "Interpret the checks",
+        "text": "The green checks cover their named paths. A pending access check means the most relevant evidence is still missing."
+      },
+      {
+        "title": "Listen to the reviewers",
+        "text": "Ask who owns the blocking test and whether the change is ready to merge, ready to deploy, or neither. These are different decisions."
+      }
+    ]
+  },
+  {
+    "id": "architecture",
+    "title": "Architecture Diagram",
+    "subtitle": "Follow one pickup request through the system.",
+    "notes": [
+      {
+        "title": "Client",
+        "text": "The staff browser sends a pickup request and renders the response. A hidden button is not an access control."
+      },
+      {
+        "title": "CDN",
+        "text": "The content delivery network serves static files near the user. Private, store-specific order responses should not be publicly cached."
+      },
+      {
+        "title": "API Gateway",
+        "text": "The gateway routes incoming API traffic, can limit requests, and can pass a request ID downstream."
+      },
+      {
+        "title": "App Service",
+        "text": "The service applies pickup rules. It checks store access before reading or changing a private order."
+      },
+      {
+        "title": "Database",
+        "text": "The database keeps the durable pickup status. Ask what happens if staff press Collect twice."
+      },
+      {
+        "title": "Queue",
+        "text": "A queue lets work such as a receipt notification happen asynchronously. Ask how delayed or repeated jobs are handled."
+      },
+      {
+        "title": "Auth",
+        "text": "The identity service helps verify who is signed in. The app must still decide which store records that identity can access."
+      }
+    ]
+  },
+  {
+    "id": "error-log",
+    "title": "Error Log",
+    "subtitle": "Separate the observed symptom from the underlying cause.",
+    "heading": "Production service log · fictional excerpt",
+    "log": "{\n  \"timestamp\": \"2026-12-16T16:10:27.113Z\",\n  \"level\": \"ERROR\",\n  \"service\": \"pickup-api\",\n  \"environment\": \"production\",\n  \"method\": \"POST\",\n  \"route\": \"/pickups/:id/collect\",\n  \"status\": 500,\n  \"durationMs\": 3018,\n  \"correlationId\": \"sample-request-7f42\",\n  \"dependency\": \"order-feed\",\n  \"error\": {\n    \"code\": \"UPSTREAM_TIMEOUT\",\n    \"message\": \"No order-feed response within 3000 ms\",\n    \"stack\": [\n      \"at OrderFeed.readStatus (order-feed.ts:74:11)\",\n      \"at collectPickup (pickups.ts:52:19)\"\n    ]\n  }\n}",
+    "notes": [
+      {
+        "title": "HTTP 500 is a symptom",
+        "text": "The endpoint failed to return a successful result. The entry alone does not establish whether the update reached persistent storage."
+      },
+      {
+        "title": "Follow the correlation ID",
+        "text": "Ask engineering to find associated events for sample-request-7f42 and check whether it is one request or a recurring issue. A request ID groups evidence; it is not a customer identity."
+      },
+      {
+        "title": "Read the timeout and stack trace",
+        "text": "The timeout identifies where this request waited. The stack lists the code path that reported the error, not necessarily its root cause. Ask what changed and whether retrying is safe."
+      }
+    ]
+  },
+  {
+    "id": "sprint-board",
+    "title": "Sprint Board",
+    "subtitle": "Spot work that is waiting before starting more.",
+    "columns": [
+      {
+        "title": "Backlog",
+        "wip": "Not committed to the pilot",
+        "cards": [
+          {
+            "title": "CSV export of collected pickups",
+            "points": 3
+          },
+          {
+            "title": "Reminder notification settings",
+            "points": 5
+          }
+        ]
+      },
+      {
+        "title": "In Progress",
+        "wip": "WIP: 1 of 2 slots used",
+        "cards": [
+          {
+            "title": "Reconcile order feed updates",
+            "points": 5
+          }
+        ]
+      },
+      {
+        "title": "In Review",
+        "wip": "WIP: 2 of 2 slots used",
+        "cards": [
+          {
+            "title": "Add store-level access check",
+            "points": 3
+          },
+          {
+            "title": "Document safe retry behavior",
+            "points": 2
+          }
+        ]
+      },
+      {
+        "title": "Blocked",
+        "wip": "Waiting for a test environment",
+        "cards": [
+          {
+            "title": "Test cross-store denial",
+            "points": 2
+          }
+        ]
+      },
+      {
+        "title": "Done",
+        "wip": "Accepted in staging",
+        "cards": [
+          {
+            "title": "Show ready orders in pickup list",
+            "points": 3
+          },
+          {
+            "title": "Add request IDs to pickup logs",
+            "points": 2
+          }
+        ]
+      }
+    ],
+    "notes": [
+      {
+        "title": "The bottleneck is in review",
+        "text": "Both review slots are occupied. Helping review or test existing work may get the pilot farther than pulling in another story."
+      },
+      {
+        "title": "Blocked is not forgotten",
+        "text": "Call out who can provide the test environment and when the team will revisit the block."
+      },
+      {
+        "title": "Scope creep changes tradeoffs",
+        "text": "CSV export is in the backlog, not a sprint commitment. If it moves in, ask what comes out. Story points are relative effort estimates, not hours."
+      }
+    ]
+  }
+]

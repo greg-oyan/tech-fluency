@@ -1,0 +1,425 @@
+{
+  "title": "The pickup pilot",
+  "company": "Northstar Pantry Co.",
+  "brief": "You are the product lead for a two-week pilot at a fictional grocery pickup company. Store staff need one screen to see which orders are ready and mark them collected. Your job is to keep the pilot useful, honest, and safe—not to write code.",
+  "meters": {
+    "trust": "How much confidence people have in the plan.",
+    "scope": "How much work is still in the pilot.",
+    "risk": "How much uncertainty or exposure the team is carrying."
+  },
+  "initial": {
+    "trust": 5,
+    "scope": 5,
+    "risk": 4
+  },
+  "days": [
+    {
+      "day": 1,
+      "title": "The pilot brief",
+      "situation": "The store lead wants faster pickups. The sponsor also wants an export and a notifications panel. You have two weeks and one team.",
+      "prompt": "What do you promise in the kickoff?",
+      "choices": [
+        {
+          "id": "narrow-pilot",
+          "label": "Agree on ready and collected as the pilot’s only workflow.",
+          "delta": {
+            "trust": 1,
+            "scope": -2,
+            "risk": -1
+          },
+          "outcome": "The store lead can name exactly what to rehearse; exports and notifications go to the backlog."
+        },
+        {
+          "id": "broad-pilot",
+          "label": "Keep exports and notifications in the pilot so both stakeholders get something.",
+          "delta": {
+            "trust": 0,
+            "scope": 2,
+            "risk": 1
+          },
+          "outcome": "Both stakeholders hear good news, but the team now has three pieces of work competing for testing time."
+        }
+      ],
+      "callouts": []
+    },
+    {
+      "day": 2,
+      "title": "Deadline change",
+      "situation": "The sponsor moves the showcase from Friday of Week 2 to Wednesday (Day 8). Friday is still the operating handover. The showcase needs to show something useful to the pilot store.",
+      "prompt": "How do you respond to the new date?",
+      "choices": [
+        {
+          "id": "trade-scope",
+          "label": "Keep the showcase date, but negotiate one clearly defined, smaller demo.",
+          "delta": {
+            "trust": 1,
+            "scope": -1,
+            "risk": -1
+          },
+          "outcome": "The sponsor agrees that one complete pickup is enough for Wednesday."
+        },
+        {
+          "id": "keep-scope",
+          "label": "Keep the date and scope; ask the team to try to fit everything in.",
+          "delta": {
+            "trust": 0,
+            "scope": 1,
+            "risk": 2
+          },
+          "outcome": "Nothing is explicitly cut, so engineering and operations leave with different ideas of what Wednesday will include."
+        }
+      ],
+      "callouts": [
+        {
+          "choice": "narrow-pilot",
+          "text": "Yesterday’s pilot brief gives you an agreed workflow to protect."
+        },
+        {
+          "choice": "broad-pilot",
+          "text": "Yesterday’s broad promise means two stakeholders now expect work that competes for the same team."
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "title": "Estimate slip",
+      "situation": "Engineering discovers that the order feed sends multiple updates for some pickups. Reconciling them takes longer than estimated. The milestone now has less room for rehearsal.",
+      "prompt": "What do you change in the plan?",
+      "choices": [
+        {
+          "id": "expose-slip",
+          "label": "Share the new estimate and reserve time to test one pickup end to end.",
+          "delta": {
+            "trust": 1,
+            "scope": -1,
+            "risk": -1
+          },
+          "outcome": "The sponsor has an updated plan and the team has a rehearsal slot."
+        },
+        {
+          "id": "hide-slip",
+          "label": "Leave the public plan alone and use rehearsal time to recover the estimate.",
+          "delta": {
+            "trust": -1,
+            "scope": 0,
+            "risk": 2
+          },
+          "outcome": "The task may finish sooner, but problems that would have surfaced in rehearsal now move closer to the showcase."
+        }
+      ],
+      "callouts": [
+        {
+          "choice": "trade-scope",
+          "text": "Because Wednesday has a single agreed workflow, you can estimate the minimum rehearsal more clearly."
+        },
+        {
+          "choice": "keep-scope",
+          "text": "Without a scope tradeoff, every promised feature is still competing for the time returned by a cut."
+        }
+      ]
+    },
+    {
+      "day": 4,
+      "title": "Security question",
+      "situation": "Operations asks whether a staff account in one store can see orders from another. Pickup records contain customer names. The app already checks sign-in; that does not answer who may read each store’s orders.",
+      "prompt": "What boundary do you set?",
+      "choices": [
+        {
+          "id": "gate-access",
+          "label": "Require a server-side store access check and use synthetic orders until it is tested.",
+          "delta": {
+            "trust": 1,
+            "scope": 0,
+            "risk": -2
+          },
+          "outcome": "The security reviewer can exercise a specific access rule without exposing customer data."
+        },
+        {
+          "id": "sample-only",
+          "label": "Keep the showcase on synthetic data and defer the store-access check.",
+          "delta": {
+            "trust": 0,
+            "scope": 0,
+            "risk": 1
+          },
+          "outcome": "The showcase can continue, but the real-data pilot must stay closed until the check is verified."
+        }
+      ],
+      "callouts": []
+    },
+    {
+      "day": 5,
+      "title": "Review the change",
+      "situation": "A pull request pairs the pickup status change with an access check. Automated checks pass for the normal pickup flow, but review still lists unresolved questions.",
+      "prompt": "What do you ask reviewers to verify?",
+      "choices": [
+        {
+          "id": "verify-boundary",
+          "label": "Ask for a cross-store denial test and a clear owner for follow-up.",
+          "delta": {
+            "trust": 1,
+            "scope": 0,
+            "risk": -1
+          },
+          "outcome": "The team writes down the denied case and who will verify it."
+        },
+        {
+          "id": "trust-green",
+          "label": "Review the normal path and leave the explicit denial test to follow-up.",
+          "delta": {
+            "trust": 0,
+            "scope": 0,
+            "risk": 1
+          },
+          "outcome": "The green checks cover a pickup; they do not tell you what a mismatched store account can access."
+        }
+      ],
+      "callouts": [
+        {
+          "choice": "gate-access",
+          "text": "Your earlier launch boundary gives the reviewer a concrete condition to test."
+        },
+        {
+          "choice": "sample-only",
+          "text": "The use of synthetic data is documented, but opening the real-data pilot is still a separate decision."
+        }
+      ]
+    },
+    {
+      "day": 6,
+      "title": "Prepare the fallback",
+      "situation": "The service depends on the order feed during a live pickup. Operations asks what to do if a request times out while people are waiting.",
+      "prompt": "What should the showcase team have on hand?",
+      "choices": [
+        {
+          "id": "prepare-fallback",
+          "label": "Rehearse a sample order and prepare a clearly labeled recording as a fallback.",
+          "delta": {
+            "trust": 1,
+            "scope": 0,
+            "risk": -1
+          },
+          "outcome": "The presenter can distinguish live results from an earlier recording and keep the discussion useful."
+        },
+        {
+          "id": "live-only",
+          "label": "Use the remaining time to polish the live flow and carry no fallback.",
+          "delta": {
+            "trust": 0,
+            "scope": 0,
+            "risk": 1
+          },
+          "outcome": "A feed failure will leave the presenter with no agreed backup demonstration."
+        }
+      ],
+      "callouts": [
+        {
+          "choice": "expose-slip",
+          "text": "The rehearsal slot you reserved is available."
+        },
+        {
+          "choice": "hide-slip",
+          "text": "The rehearsal slot was spent on the estimate slip; any fallback must now fit into a shorter preparation window."
+        }
+      ]
+    },
+    {
+      "day": 7,
+      "title": "Set the launch boundary",
+      "situation": "Before the showcase, the store lead asks whether ‘demo ready’ means staff can start using the pilot. Operations wants a signal it can watch and a person who can pause rollout.",
+      "prompt": "How do you make the handoff clear?",
+      "choices": [
+        {
+          "id": "define-gate",
+          "label": "Set a separate pilot gate with a support owner, a timeout signal, and tested access rules.",
+          "delta": {
+            "trust": 1,
+            "scope": 0,
+            "risk": -1
+          },
+          "outcome": "Everyone knows the limits of the demo and what must be true before a real rollout."
+        },
+        {
+          "id": "defer-gate",
+          "label": "Leave the rollout decision for after the showcase.",
+          "delta": {
+            "trust": -1,
+            "scope": 0,
+            "risk": 1
+          },
+          "outcome": "The store still cannot tell when it may start, or who will have authority to pause it."
+        }
+      ],
+      "callouts": [
+        {
+          "choice": "verify-boundary",
+          "text": "There is an explicit access test to reference in the pilot checklist."
+        },
+        {
+          "choice": "trust-green",
+          "text": "The review never established the denied case; a green normal-path check cannot stand in for it."
+        }
+      ]
+    },
+    {
+      "day": 8,
+      "title": "The demo fails",
+      "situation": "During Wednesday’s showcase, the pickup status request returns HTTP 500 after the order feed times out. The audience can see the failure. The team has a correlation ID but has not confirmed the root cause.",
+      "prompt": "What do you tell the room?",
+      "choices": [
+        {
+          "id": "own-failure",
+          "label": "Say what failed and what is not yet known. Show the labeled fallback if available, then share the next update time.",
+          "delta": {
+            "trust": 1,
+            "scope": 0,
+            "risk": -1
+          },
+          "outcome": "Stakeholders leave with a known failure, an investigation owner, and an update to look for."
+        },
+        {
+          "id": "retry-quietly",
+          "label": "Retry quietly and move on as soon as the screen works again.",
+          "delta": {
+            "trust": -2,
+            "scope": 0,
+            "risk": 2
+          },
+          "outcome": "Stakeholders saw an unexplained failure; a successful retry is not evidence that the fault is fixed."
+        }
+      ],
+      "callouts": [
+        {
+          "choice": "prepare-fallback",
+          "text": "You have a rehearsed, labeled recording that shows intended behavior without presenting it as live."
+        },
+        {
+          "choice": "live-only",
+          "text": "There is no recording. You can still narrate the intended workflow without pretending the demo succeeded."
+        }
+      ]
+    },
+    {
+      "day": 9,
+      "title": "Recover without guessing",
+      "situation": "The team has evidence of a timeout, not its trigger. Store staff still want to try the new workflow. You need a rollout recommendation before Friday’s handover.",
+      "prompt": "Which recommendation do you make?",
+      "choices": [
+        {
+          "id": "stage-recovery",
+          "label": "Keep customer data out until access is verified, reproduce the timeout safely, then open one store with a rollback plan.",
+          "delta": {
+            "trust": 1,
+            "scope": -1,
+            "risk": -2
+          },
+          "outcome": "The pilot now has explicit release conditions and a limited audience if it does open."
+        },
+        {
+          "id": "seek-signoff",
+          "label": "Ask for a rollout sign-off based on a successful repeat of the demo.",
+          "delta": {
+            "trust": -1,
+            "scope": 0,
+            "risk": 2
+          },
+          "outcome": "One clean run doesn't establish access controls or timeout recovery. Operations still needs those answers."
+        }
+      ],
+      "callouts": [
+        {
+          "choice": "own-failure",
+          "text": "The update you promised gives you a natural point to report evidence and the remaining unknowns."
+        },
+        {
+          "choice": "retry-quietly",
+          "text": "Before a rollout discussion, you need to rebuild a shared account of what happened on Wednesday."
+        }
+      ]
+    },
+    {
+      "day": 10,
+      "title": "Friday handover",
+      "situation": "The two weeks are over. The prototype, the showcase, and the real-data pilot are separate outcomes. Write a handover someone outside the project can act on.",
+      "prompt": "What do you leave behind?",
+      "choices": [
+        {
+          "id": "write-handover",
+          "label": "State what is ready, what remains unverified, who owns each action, and when to regroup.",
+          "delta": {
+            "trust": 1,
+            "scope": 0,
+            "risk": -1
+          },
+          "outcome": "The next team can act on the status without guessing what the demo proved."
+        },
+        {
+          "id": "show-deliverables",
+          "label": "Send the demo materials and let each team make its own follow-up list.",
+          "delta": {
+            "trust": -1,
+            "scope": 0,
+            "risk": 1
+          },
+          "outcome": "People can see what was built, but unresolved tests and owners are easier to lose."
+        }
+      ],
+      "callouts": [
+        {
+          "choice": "define-gate",
+          "text": "Your handover can refer to a separate pilot gate and a named support owner."
+        },
+        {
+          "choice": "defer-gate",
+          "text": "The rollout gate is still missing; a demo recap alone will not decide whether stores can start."
+        },
+        {
+          "choice": "stage-recovery",
+          "text": "Your launch recommendation includes a way to learn safely in one store."
+        },
+        {
+          "choice": "seek-signoff",
+          "text": "A clean rerun is available as evidence, but it leaves release conditions unanswered."
+        }
+      ]
+    }
+  ],
+  "retrospective": [
+    {
+      "title": "Protecting the schedule",
+      "refs": [
+        "trade-scope",
+        "keep-scope",
+        "expose-slip",
+        "hide-slip"
+      ]
+    },
+    {
+      "title": "The security boundary",
+      "refs": [
+        "gate-access",
+        "sample-only",
+        "verify-boundary",
+        "trust-green"
+      ]
+    },
+    {
+      "title": "Learning from the failure",
+      "refs": [
+        "prepare-fallback",
+        "live-only",
+        "own-failure",
+        "retry-quietly"
+      ]
+    },
+    {
+      "title": "A usable handover",
+      "refs": [
+        "stage-recovery",
+        "seek-signoff",
+        "write-handover",
+        "show-deliverables"
+      ]
+    }
+  ]
+}
