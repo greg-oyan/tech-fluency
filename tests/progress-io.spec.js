@@ -74,6 +74,29 @@ test('imports a valid file through the keyboard, replaces progress, and persists
   await expect(page.locator('#progress-pct')).toHaveText('0%');
 });
 
+test('does not migrate imported module 9 and 10 progress on reload after corrupt storage', async ({ page }) => {
+  const migrationKey = 'techFluencyAgentsV2MigrationDone';
+  await page.evaluate(key => {
+    localStorage.setItem('techFluencyV2Progress', '{');
+    localStorage.removeItem(key);
+  }, migrationKey);
+  await page.reload();
+  await expect(page.getByRole('status')).toHaveText('Saved progress could not be loaded.');
+  expect(await page.evaluate(key => localStorage.getItem(key), migrationKey)).toBeNull();
+
+  const restored = {
+    lessons: { '9.1': true, '10.1': true }, quizzes: { 9: true, 10: true }, scenarios: { 9: true },
+  };
+  await page.locator('#progress-file').setInputFiles(backupFile(JSON.stringify(backup(restored))));
+  await expect(status(page)).toHaveText('Progress imported.');
+  expect(await downloadProgress(page)).toEqual(restored);
+  const savedMigrationFlag = await page.evaluate(key => localStorage.getItem(key), migrationKey);
+
+  await page.reload();
+  expect(await downloadProgress(page)).toEqual(restored);
+  expect(savedMigrationFlag).toBe('1');
+});
+
 test('rejects invalid JSON and malformed backups without changing progress', async ({ page }) => {
   await markFirstLesson(page);
   const input = page.locator('#progress-file');

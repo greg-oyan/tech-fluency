@@ -1012,8 +1012,9 @@ function loadProgress() {
   return { lessons: {}, quizzes: {}, scenarios: {} };
 }
 
-function saveProgress(p) {
+function saveProgress(p, { markMigrated = false } = {}) {
   try {
+    if (markMigrated) localStorage.setItem(MIGRATION_FLAG, '1');
     localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
     showProgressStatus('');
     return true;
@@ -1156,7 +1157,7 @@ async function importProgress(file) {
     return;
   }
   progress = data.progress;
-  const saved = saveProgress(progress);
+  const saved = saveProgress(progress, { markMigrated: true });
   renderSidebar();
   renderContent();
   showProgressFileStatus(saved ? 'Progress imported.' : 'Progress imported for this visit only; it could not be saved.', !saved);
