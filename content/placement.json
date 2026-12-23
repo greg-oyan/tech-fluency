@@ -1,0 +1,112 @@
+[
+  {
+    "moduleId": 1,
+    "q": "After you refresh an order page, the items are still there. Which concept describes the remembered items?",
+    "options": [
+      "Presentation",
+      "State",
+      "An event"
+    ],
+    "correct": 1
+  },
+  {
+    "moduleId": 2,
+    "q": "A software change is being reviewed but customers cannot use it yet. What still has to happen?",
+    "options": [
+      "The browser needs a new stylesheet",
+      "The team needs to rename its branch",
+      "The change needs approval and release to production"
+    ],
+    "correct": 2
+  },
+  {
+    "moduleId": 3,
+    "q": "Two software systems need to agree how to request the latest shipping availability. What do they need?",
+    "options": [
+      "An API contract",
+      "A roadmap",
+      "A copy of the user interface"
+    ],
+    "correct": 0
+  },
+  {
+    "moduleId": 4,
+    "q": "Two reports disagree because they define an active account differently. What should you do first?",
+    "options": [
+      "Average the counts",
+      "Agree which definition answers the question",
+      "Pick the report that updated last"
+    ],
+    "correct": 1
+  },
+  {
+    "moduleId": 5,
+    "q": "Requests slow down when traffic spikes. Before adding servers, what would you ask for?",
+    "options": [
+      "Different typography",
+      "A full rewrite proposal",
+      "Measurements showing which component is slow"
+    ],
+    "correct": 2
+  },
+  {
+    "moduleId": 6,
+    "q": "A signed-in employee requests a record their role cannot read. Which check should stop the request?",
+    "options": [
+      "Authorization",
+      "Authentication",
+      "Caching"
+    ],
+    "correct": 0
+  },
+  {
+    "moduleId": 7,
+    "q": "A stakeholder asks for new work mid-sprint. How can the team decide what to change?",
+    "options": [
+      "Treat every request as equal priority",
+      "Discuss the sprint goal and what could move out",
+      "Add work without changing expectations"
+    ],
+    "correct": 1
+  },
+  {
+    "moduleId": 8,
+    "q": "An AI answer looks convincing but has no supporting source. What would help verify it?",
+    "options": [
+      "Add a more polished animation",
+      "Require a longer answer",
+      "Retrieve relevant sources and check the answer against them"
+    ],
+    "correct": 2
+  },
+  {
+    "moduleId": 9,
+    "q": "A system observes a tool result and chooses a different tool because of it. What does that illustrate?",
+    "options": [
+      "An agent loop",
+      "A fixed list of steps",
+      "A static report"
+    ],
+    "correct": 0
+  },
+  {
+    "moduleId": 10,
+    "q": "An engineer says a release depends on a migration. What's a useful follow-up?",
+    "options": [
+      "Assume migrations are always automatic",
+      "Ask what has to change and how it affects timing or risk",
+      "Agree to release before asking for details"
+    ],
+    "correct": 1
+  },
+  {
+    "moduleId": 11,
+    "q": "A feature is ready to deploy. Which plan connects delivery and operations?",
+    "options": [
+      "Merge the change and assume it works",
+      "Wait for users to report any problems",
+      "Set release checks, watch key signals and agree how to roll back"
+    ],
+    "correct": 2
+  }
+]

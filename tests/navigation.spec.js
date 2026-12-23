@@ -3,6 +3,17 @@ const baseline = require('./fixtures/lesson-text-baseline.json');
 
 const lessonHeading = page => page.locator('#content h1');
 
+test('an incorrect quiz answer gives feedback and reveals the correct answer', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-module-lessons="1"]').getByRole('button', { name: /Quiz/ }).click();
+  const question = page.locator('.quiz-question').first();
+  await question.locator('.quiz-option').first().click();
+  await expect(question.locator('.quiz-option').first()).toHaveClass(/incorrect/);
+  await expect(question.locator('.quiz-option').nth(1)).toHaveClass(/correct/);
+  await expect(question.locator('.quiz-explanation')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Answer all questions' })).toBeDisabled();
+});
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
@@ -57,7 +68,7 @@ test('navigates from a lesson through a scenario and quiz and saves completion',
   await expect(lessonHeading(page)).toHaveText('Quiz');
   await expect(page.getByRole('button', { name: 'Answer all questions' })).toBeDisabled();
   const questions = page.locator('.quiz-question');
-  await expect(questions).toHaveCount(2);
+  await expect(questions).toHaveCount(8);
   for (const question of await questions.all()) {
     await question.locator('.quiz-option').first().click();
     await expect(question.locator('.quiz-explanation')).toBeVisible();

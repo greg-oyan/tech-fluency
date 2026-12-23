@@ -153,6 +153,50 @@ body {
 
 .module-group { margin-bottom: 2px; }
 
+.study-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0; }
+.landing .study-links { justify-content: center; }
+.study-nav { padding: 4px 12px; border-top: 1px solid var(--border); }
+.study-nav .lesson-btn { padding-left: 8px; }
+.study-nav [aria-current="page"] { color: var(--accent); }
+.study-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--border-light);
+  border-radius: 20px;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.module-title-text .study-pill { margin-top: 4px; font-size: 0.65rem; text-transform: none; letter-spacing: 0; }
+.study-intro { margin: 16px 0; color: var(--text-secondary); line-height: 1.65; }
+.study-panel { padding: clamp(16px, 4vw, 28px); margin: 20px 0; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; }
+.study-panel h2 { font-size: 1.15rem; margin-bottom: 12px; }
+.study-path, .module-history ul { padding-left: 20px; }
+.study-path li, .module-history li { margin: 6px 0; }
+.placement-question { border: 0; min-width: 0; margin: 0 0 24px; }
+.placement-question legend { margin-bottom: 10px; font-weight: 600; }
+.placement-option { display: flex; gap: 10px; align-items: baseline; }
+.placement-option input { accent-color: var(--accent); }
+.placement-option:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.module-history { margin: 12px 0 20px; color: var(--text-secondary); }
+.module-history summary { margin-top: 8px; cursor: pointer; width: fit-content; }
+.record-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 10px; }
+.record-metrics div { display: flex; flex-direction: column; padding: 14px; background: var(--bg-hover); border-radius: 8px; }
+.record-metrics dt { color: var(--text-secondary); font-size: 0.85rem; }
+.record-metrics dd { font-size: 1.18rem; font-weight: 600; }
+.record-modules { margin-top: 16px; }
+.record-status { font-size: 0.92rem; }
+.review-feedback:empty { margin: 0; padding: 0; border: 0; }
+.review-feedback { margin-top: 14px; border-left: 3px solid var(--accent); padding-left: 12px; }
+#continue-review[hidden] { display: none; }
+@media print {
+  body:has(.practice-record) { display: block; height: auto; overflow: visible; color: #000; background: #fff; }
+  body:has(.practice-record) :is(.sidebar, .topbar, .app-status, .study-links, .content-scroll > small) { display: none; }
+  body:has(.practice-record) :is(main, .content-scroll, .content, .practice-record) { overflow: visible; height: auto; max-width: none; padding: 0; margin: 0; }
+  .practice-record :is(.study-panel, .record-metrics div) { background: none; border: 1px solid #ccc; }
+  .practice-record :is(.lesson-title, .study-intro, .record-metrics dt) { color: #000; }
+}
+
 .module-header {
   width: 100%;
   padding: 10px 20px 4px;
@@ -770,44 +814,6 @@ body {
 .landing-stats span { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .landing-stats strong { color: var(--text-secondary); font-size: 1.3rem; }
 
-/* Completion screen */
-.completion {
-  text-align: center;
-  padding-top: 12vh;
-}
-
-.completion-icon {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: var(--green-glow);
-  border: 2px solid var(--green-dim);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 24px;
-}
-
-.completion-icon svg { color: var(--green); width: 28px; height: 28px; }
-
-.completion h1 {
-  font-size: 2.15rem;
-  font-weight: 700;
-  margin-bottom: 16px;
-}
-
-.completion p {
-  color: var(--text-secondary);
-  max-width: 540px;
-  margin: 0 auto 16px;
-  font-size: 1.1rem;
-  line-height: 1.7;
-}
-
-.completion .btn-nav {
-  margin-top: 24px;
-}
-
 kbd {
   display: inline-block;
   padding: 2px 6px;
@@ -841,6 +847,7 @@ kbd {
 
   .content-scroll {
     padding: 28px 20px 120px;
+    display: block;
   }
 
   .lesson-title {
@@ -907,6 +914,7 @@ kbd {
     </div>
   </div>
   <nav class="sidebar-nav" id="sidebar-nav" aria-label="Course modules"></nav>
+  <nav class="study-nav" id="study-nav" aria-label="Study tools"></nav>
   <div class="progress-tools">
     <button class="btn-nav" id="export-progress" type="button" disabled>Export progress</button>
     <button class="btn-nav" id="import-progress" type="button" disabled>Import progress</button>
@@ -1004,12 +1012,55 @@ function loadProgress() {
       if (maps.some(key => !isMap(saved[key]))) {
         showProgressStatus('Saved progress could not be loaded.');
       }
-      return Object.fromEntries(maps.map(key => [key, isMap(saved[key]) ? saved[key] : {}]));
+      return {
+        ...Object.fromEntries(maps.map(key => [key, isMap(saved[key]) ? saved[key] : {}])),
+        ...readStudyProgress(saved),
+      };
     }
   } catch {
     showProgressStatus('Saved progress could not be loaded.');
   }
-  return { lessons: {}, quizzes: {}, scenarios: {} };
+  return { lessons: {}, quizzes: {}, scenarios: {}, ...readStudyProgress({}) };
+}
+
+const MAX_STUDY_TIME = 8.64e15;
+const DAY = 86400000;
+
+function isTimestamp(value) {
+  return Number.isSafeInteger(value) && value > 0 && value <= MAX_STUDY_TIME;
+}
+
+function isReviewEntry(entry) {
+  return isMap(entry) && Object.keys(entry).length === 4 &&
+    Number.isSafeInteger(entry.missedCount) && entry.missedCount > 0 &&
+    (entry.correctStreak === 0 || entry.correctStreak === 1) &&
+    isTimestamp(entry.nextReviewAt) && isTimestamp(entry.lastMissedAt) &&
+    entry.nextReviewAt >= entry.lastMissedAt;
+}
+
+function isPlacementResult(value) {
+  return isMap(value) && Object.keys(value).length === 2 && isTimestamp(value.completedAt) &&
+    Array.isArray(value.recommendedSkipModules) && value.recommendedSkipModules.every(id => Number.isSafeInteger(id) && id > 0) &&
+    new Set(value.recommendedSkipModules).size === value.recommendedSkipModules.length;
+}
+
+function isReviewKey(key) {
+  return /^[1-9]\d*:(?:0|[1-9]\d*)$/.test(key);
+}
+
+function isReviewCount(value) {
+  return Number.isSafeInteger(value) && value >= 0;
+}
+
+function readStudyProgress(saved) {
+  const reviewQueue = isMap(saved.reviewQueue) ? Object.fromEntries(
+    Object.entries(saved.reviewQueue).filter(([key, entry]) => isReviewKey(key) && isReviewEntry(entry))
+  ) : {};
+  return {
+    reviewQueue,
+    reviewsCompleted: isReviewCount(saved.reviewsCompleted) ? saved.reviewsCompleted : 0,
+    placement: isPlacementResult(saved.placement) ? saved.placement : null,
+  };
 }
 
 function saveProgress(p, { markMigrated = false } = {}) {
@@ -1031,13 +1082,15 @@ function showProgressStatus(message) {
 }
 
 let progress = loadProgress();
-let currentView = null; // { type: 'landing' | 'lesson' | 'quiz' | 'scenario' | 'completion', moduleId, lessonId }
+let currentView = null;
 
 let modules = [];
 let flatItems = [];
 let renderRevision = 0;
 const lessonCache = new Map();
 const lessonRequests = new Map();
+let placementQuestions;
+let placementRequest;
 
 async function fetchContent(path) {
   const response = await fetch(path);
@@ -1053,6 +1106,10 @@ async function loadCurriculum(focusHeading = false) {
     if (!Array.isArray(curriculum) || curriculum.length === 0) throw new Error('Missing modules');
     flatItems = curriculum.flatMap(getModuleItems);
     modules = curriculum;
+    progress.reviewQueue = Object.fromEntries(Object.entries(progress.reviewQueue).filter(([key]) => findReviewQuestion(key)));
+    if (progress.placement && !progress.placement.recommendedSkipModules.every(id => modules.some(m => m.id === id))) {
+      progress.placement = null;
+    }
   } catch {
     showContentState(el, 'The course could not be loaded.', () => loadCurriculum(true), focusHeading);
     return;
@@ -1121,15 +1178,24 @@ function exportProgress() {
   const data = {
     version: PROGRESS_VERSION,
     exportedAt: new Date().toISOString(),
-    progress: Object.fromEntries(maps),
+    progress: {
+      ...Object.fromEntries(maps),
+      ...(Object.keys(progress.reviewQueue).length ? { reviewQueue: progress.reviewQueue } : {}),
+      ...(progress.reviewsCompleted ? { reviewsCompleted: progress.reviewsCompleted } : {}),
+      ...(progress.placement ? { placement: progress.placement } : {}),
+    },
   };
+  downloadJSON(data, 'tech-fluency-progress.json');
+  showProgressFileStatus('Progress backup downloaded.');
+}
+
+function downloadJSON(data, filename) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'tech-fluency-progress.json';
+  link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showProgressFileStatus('Progress backup downloaded.');
 }
 
 function validateProgressFile(data) {
@@ -1137,10 +1203,18 @@ function validateProgressFile(data) {
       data.version !== PROGRESS_VERSION || typeof data.exportedAt !== 'string' ||
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(data.exportedAt) ||
       !Number.isFinite(Date.parse(data.exportedAt)) || !isMap(data.progress)) return false;
-  const maps = Object.entries(getProgressKeys());
-  return Object.keys(data.progress).length === maps.length && maps.every(([name, keys]) =>
-    isMap(data.progress[name]) && Object.entries(data.progress[name])
-      .every(([key, value]) => keys.has(key) && typeof value === 'boolean'));
+  const maps = getProgressKeys();
+  const { reviewQueue, reviewsCompleted, placement } = data.progress;
+  return Object.keys(data.progress).every(key => Object.hasOwn(maps, key) ||
+      ['reviewQueue', 'reviewsCompleted', 'placement'].includes(key)) &&
+    Object.entries(maps).every(([name, keys]) =>
+      isMap(data.progress[name]) && Object.entries(data.progress[name])
+        .every(([key, value]) => keys.has(key) && typeof value === 'boolean')) &&
+    (reviewQueue === undefined || (isMap(reviewQueue) && Object.entries(reviewQueue)
+      .every(([key, entry]) => findReviewQuestion(key) && isReviewEntry(entry)))) &&
+    (reviewsCompleted === undefined || isReviewCount(reviewsCompleted)) &&
+    (placement === undefined || (isPlacementResult(placement) &&
+      placement.recommendedSkipModules.every(id => modules.some(m => m.id === id))));
 }
 
 async function importProgress(file) {
@@ -1156,7 +1230,11 @@ async function importProgress(file) {
     showProgressFileStatus('This is not a valid Tech Fluency progress backup (version 2).', true);
     return;
   }
-  progress = data.progress;
+  progress = { ...data.progress, ...readStudyProgress(data.progress) };
+  if (currentView.recommended && (!progress.placement ||
+      progress.placement.recommendedSkipModules.includes(currentView.moduleId))) {
+    currentView = { ...currentView, recommended: false };
+  }
   const saved = saveProgress(progress, { markMigrated: true });
   renderSidebar();
   renderContent();
@@ -1194,6 +1272,14 @@ function getTotalProgress() {
 function renderSidebar() {
   const nav = document.getElementById('sidebar-nav');
   nav.innerHTML = '';
+  const due = dueReviews().length;
+  const skip = progress.placement?.recommendedSkipModules ?? [];
+  document.getElementById('study-nav').innerHTML = `
+      ${[['placement', 'Placement Check'], ['review', 'Review Missed Ideas'], ['completion', 'Completion Record']]
+        .map(([type, label]) => `<button class="lesson-btn" onclick="navigateTo({type:'${type}'})"
+          ${currentView?.type === type ? 'aria-current="page"' : ''}>${label}
+          ${type === 'review' ? `<span class="study-pill">${due} due</span>` : ''}</button>`).join('')}
+  `;
 
   modules.forEach(m => {
     const mp = getModuleProgress(m);
@@ -1213,7 +1299,8 @@ function renderSidebar() {
             stroke-dasharray="${circumference}"
             stroke-dashoffset="${offset}"/>
         </svg>
-        <span class="module-title-text">${m.id}. ${m.title}</span>
+        <span class="module-title-text">${m.id}. ${m.title}
+          ${skip.includes(m.id) ? '<span class="study-pill">Suggested skip</span>' : ''}</span>
         <span class="module-badge ${isDone ? 'show' : ''}" aria-hidden="true">&#9733;</span>
         <span class="module-time">~${m.time}</span>
       </button>
@@ -1354,12 +1441,30 @@ function renderContent(focusHeading = false) {
     renderScenario(el);
   } else if (currentView.type === 'completion') {
     renderCompletion(el);
+  } else if (currentView.type === 'review') {
+    renderReview(el);
+  } else if (currentView.type === 'placement') {
+    if (!progress.placement || currentView.retake) {
+      if (!placementQuestions) {
+        showContentState(el, 'Loading placement check…', null, focusHeading);
+        fetchPlacement().then(() => {
+          if (revision === renderRevision) renderContent(el.contains(document.activeElement));
+        }, () => {
+          if (revision === renderRevision) {
+            showContentState(el, 'The placement check could not be loaded.', () => renderContent(true),
+              el.contains(document.activeElement));
+          }
+        });
+        return;
+      }
+    }
+    renderPlacement(el);
   }
   if (focusHeading) focusContentHeading(el);
 
   // Animate in
   requestAnimationFrame(() => {
-    const lc = el.querySelector('.lesson-content, .landing, .completion');
+    const lc = el.querySelector('.lesson-content');
     if (lc) requestAnimationFrame(() => lc.classList.add('visible'));
   });
 }
@@ -1375,6 +1480,10 @@ function renderLanding(el) {
       <button class="btn-nav primary" onclick="startOrResume()">
         ${done > 0 ? 'Resume where you left off' : 'Start learning'} →
       </button>
+      <div class="study-links">
+        <button class="btn-nav" onclick="navigateTo({type:'placement'})">Placement Check</button>
+        <button class="btn-nav" onclick="navigateTo({type:'review'})">Review Missed Ideas</button>
+      </div>
       <div class="landing-stats">
         <span><strong>11</strong> Modules</span>
         <span><strong>43</strong> Lessons</span>
@@ -1386,14 +1495,13 @@ function renderLanding(el) {
 
 function renderLesson(el, mod, lesson) {
   const isDone = !!progress.lessons[lesson.id];
-  const idx = flatItems.findIndex(i => i.type === 'lesson' && i.lessonId === lesson.id);
-  const prev = idx > 0 ? flatItems[idx - 1] : null;
-  const next = idx < flatItems.length - 1 ? flatItems[idx + 1] : null;
+  const { prev, next } = getNeighbors();
 
   el.innerHTML = `
     <div class="lesson-content">
       <div class="lesson-module-label">Module ${mod.id}: ${mod.title}</div>
       <h1 class="lesson-title">${lesson.title}</h1>
+      ${renderModuleHistory(mod)}
       <div class="lesson-body">${lesson.body}</div>
       <div class="lesson-actions">
         <button class="btn-complete ${isDone ? 'done' : ''}" onclick="toggleComplete('${lesson.id}')">
@@ -1404,7 +1512,7 @@ function renderLesson(el, mod, lesson) {
         </button>
         <div class="nav-group">
           ${prev ? `<button class="btn-nav" onclick='navigateTo(${JSON.stringify(prev)})'>← Prev</button>` : ''}
-          ${next ? `<button class="btn-nav primary" onclick='navigateTo(${JSON.stringify(next)})'>Next →</button>` : `<button class="btn-nav primary" onclick='checkCompletion()'>Finish →</button>`}
+          ${renderNextButton(next)}
         </div>
       </div>
     </div>
@@ -1415,9 +1523,7 @@ function renderQuiz(el) {
   const mod = modules.find(m => m.id === currentView.moduleId);
   const quiz = mod.quiz;
   const isDone = !!progress.quizzes[mod.id];
-  const idx = flatItems.findIndex(i => i.type === 'quiz' && i.moduleId === mod.id);
-  const prev = idx > 0 ? flatItems[idx - 1] : null;
-  const next = idx < flatItems.length - 1 ? flatItems[idx + 1] : null;
+  const { prev, next } = getNeighbors();
 
   let questionsHtml = quiz.questions.map((q, qi) => {
     const optHtml = q.options.map((opt, oi) => `
@@ -1436,6 +1542,7 @@ function renderQuiz(el) {
     <div class="lesson-content">
       <div class="lesson-module-label">Module ${mod.id}: ${mod.title}</div>
       <h1 class="lesson-title">Quiz</h1>
+      ${renderModuleHistory(mod)}
       <div class="quiz-card">
         <h3>Test your understanding</h3>
         ${questionsHtml}
@@ -1449,7 +1556,7 @@ function renderQuiz(el) {
         </button>
         <div class="nav-group">
           ${prev ? `<button class="btn-nav" onclick='navigateTo(${JSON.stringify(prev)})'>← Prev</button>` : ''}
-          ${next ? `<button class="btn-nav primary" onclick='navigateTo(${JSON.stringify(next)})'>Next →</button>` : `<button class="btn-nav primary" onclick='checkCompletion()'>Finish →</button>`}
+          ${renderNextButton(next)}
         </div>
       </div>
     </div>
@@ -1465,6 +1572,11 @@ function renderQuiz(el) {
 
       const correct = quiz.questions[qi].correct;
       const oi = parseInt(btn.dataset.o);
+      if (oi !== correct) {
+        recordMiss(`${mod.id}:${qi}`);
+        saveProgress(progress);
+        renderSidebar();
+      }
       const allOpts = el.querySelectorAll(`.quiz-option[data-q="${qi}"]`);
 
       allOpts.forEach((o, i) => {
@@ -1495,9 +1607,7 @@ function renderScenario(el) {
   const mod = modules.find(m => m.id === currentView.moduleId);
   const scenario = mod.scenario;
   const isDone = !!progress.scenarios[mod.id];
-  const idx = flatItems.findIndex(i => i.type === 'scenario' && i.moduleId === mod.id);
-  const prev = idx > 0 ? flatItems[idx - 1] : null;
-  const next = idx < flatItems.length - 1 ? flatItems[idx + 1] : null;
+  const { prev, next } = getNeighbors();
 
   const optsHtml = scenario.options.map((opt, i) => `
     <button class="scenario-option" data-so="${i}">${opt.text}</button>
@@ -1523,7 +1633,7 @@ function renderScenario(el) {
         </button>
         <div class="nav-group">
           ${prev ? `<button class="btn-nav" onclick='navigateTo(${JSON.stringify(prev)})'>← Prev</button>` : ''}
-          ${next ? `<button class="btn-nav primary" onclick='navigateTo(${JSON.stringify(next)})'>Next →</button>` : `<button class="btn-nav primary" onclick='checkCompletion()'>Finish →</button>`}
+          ${renderNextButton(next)}
         </div>
       </div>
     </div>
@@ -1550,20 +1660,227 @@ function renderScenario(el) {
   });
 }
 
-function renderCompletion(el) {
-  el.innerHTML = `
-    <div class="lesson-content completion">
-      <div class="completion-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <path d="M20 6L9 17l-5-5"/>
-        </svg>
+function escapeText(value) {
+  return value.replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
+}
+
+function formatStudyDate(value, options = { dateStyle: 'medium' }) {
+  return new Intl.DateTimeFormat('en', { ...options, timeZone: 'UTC' }).format(new Date(value));
+}
+
+function renderModuleHistory(mod) {
+  if (!mod.lastReviewed && !mod.changelog) return '';
+  return `<div class="module-history">
+    ${mod.lastReviewed ? `<time class="study-pill" datetime="${mod.lastReviewed}">
+      Reviewed ${formatStudyDate(mod.lastReviewed, { month: 'short', year: 'numeric' })}</time>` : ''}
+    ${mod.changelog ? `<details><summary>What changed</summary><ul>
+      ${mod.changelog.map(entry => `<li><time datetime="${entry.date}">${formatStudyDate(entry.date)}</time> —
+        ${escapeText(entry.summary)}</li>`).join('')}</ul></details>` : ''}
+  </div>`;
+}
+
+function fetchPlacement() {
+  placementRequest ??= fetchContent('./content/placement.json').then(questions => {
+    const ids = new Set(modules.map(mod => mod.id));
+    if (!Array.isArray(questions) || questions.length !== ids.size ||
+        !questions.every(question => isMap(question) && ids.delete(question.moduleId) &&
+          typeof question.q === 'string' && Array.isArray(question.options) &&
+          question.options.length >= 2 && question.options.every(option => typeof option === 'string') &&
+          Number.isInteger(question.correct) && question.correct >= 0 && question.correct < question.options.length)) {
+      throw new Error('Invalid placement content');
+    }
+    placementQuestions = questions;
+  }).finally(() => { placementRequest = null; });
+  return placementRequest;
+}
+
+function recommendedModules() {
+  return modules.filter(mod => !progress.placement?.recommendedSkipModules.includes(mod.id));
+}
+
+function renderPlacement(el) {
+  if (progress.placement && !currentView.retake) {
+    const path = recommendedModules();
+    const first = getRecommendedItems()[0];
+    el.innerHTML = `<div class="lesson-content">
+      <p class="lesson-module-label">Placement Check · results</p>
+      <h1 class="lesson-title">Your recommended path</h1>
+      <p class="study-intro">You matched ${progress.placement.recommendedSkipModules.length} of ${modules.length}
+        topics. This is a starting point, not a score or completion credit. Suggested skips are still open in the sidebar.</p>
+      <div class="study-panel">
+        <h2>Recommended modules</h2>
+        ${path.length ? `<ol class="study-path">${path.map(mod =>
+          `<li>Module ${mod.id}: ${escapeText(mod.title)}</li>`).join('')}</ol>` :
+          '<p>No modules are suggested for a first pass. You can still browse the full course or review missed ideas.</p>'}
       </div>
-      <h1>Course Complete</h1>
-      <p>You've completed Technical Fluency for Non-Engineers — The Complete Edition. You now have the conceptual vocabulary to understand, discuss, and make decisions about modern software.</p>
-      <p>One person can carry an idea all the way to reality. Now you know enough about the machinery to do it.</p>
-      <button class="btn-nav primary" onclick="navigateTo({type:'landing'})">Back to overview</button>
+      <div class="study-links">
+        ${first ? `<button class="btn-nav primary" onclick='navigateTo(${JSON.stringify(first)})'>Start recommended path</button>` : ''}
+        <button class="btn-nav" onclick="navigateTo({type:'placement',retake:true})">Retake placement check</button>
+      </div>
+    </div>`;
+    return;
+  }
+  el.innerHTML = `<div class="lesson-content">
+    <p class="lesson-module-label">Find a starting point</p>
+    <h1 class="lesson-title">Placement Check</h1>
+    <span class="study-pill">~10 min · 11 questions</span>
+    <p class="study-intro">Choose one answer per question to see which modules to start with. Choose “Not sure yet” to keep a topic in your path.</p>
+    <form class="study-panel" id="placement-form">
+      ${placementQuestions.map(({ moduleId, q, options }, index) => `<fieldset class="placement-question">
+        <legend>${index + 1}. ${escapeText(q)}</legend>
+        <div class="quiz-options">${[...options, 'Not sure yet'].map((option, optionIndex) =>
+          `<label class="quiz-option placement-option"><input type="radio" name="module-${moduleId}"
+            value="${optionIndex}" required> <span>${escapeText(option)}</span></label>`).join('')}</div>
+      </fieldset>`).join('')}
+      <button class="btn-nav primary" type="submit">See recommended path</button>
+    </form>
+  </div>`;
+  el.querySelector('#placement-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const recommendedSkipModules = placementQuestions.filter(question =>
+      form.get(`module-${question.moduleId}`) === String(question.correct)).map(question => question.moduleId);
+    progress.placement = { completedAt: Date.now(), recommendedSkipModules };
+    saveProgress(progress);
+    navigateTo({ type: 'placement' });
+  });
+}
+
+function getRecommendedItems() {
+  const ids = new Set(recommendedModules().map(mod => mod.id));
+  return flatItems.filter(item => ids.has(item.moduleId)).map(item => ({ ...item, recommended: true }));
+}
+
+function getNeighbors() {
+  const items = currentView.recommended ? getRecommendedItems() : flatItems;
+  const idx = items.findIndex(item => getItemKey(item) === getItemKey(currentView));
+  return { prev: idx > 0 ? items[idx - 1] : null, next: idx >= 0 ? items[idx + 1] : null };
+}
+
+function renderNextButton(next) {
+  if (next) return `<button class="btn-nav primary" onclick='navigateTo(${JSON.stringify(next)})'>Next →</button>`;
+  if (currentView.recommended) {
+    return `<button class="btn-nav primary" onclick="navigateTo({type:'placement'})">Back to recommended path</button>`;
+  }
+  return `<button class="btn-nav primary" onclick="checkCompletion()">Finish →</button>`;
+}
+
+function findReviewQuestion(key) {
+  if (!isReviewKey(key)) return null;
+  const [moduleId, index] = key.split(':').map(Number);
+  const mod = modules.find(item => item.id === moduleId);
+  const question = mod?.quiz?.questions[index];
+  return question ? { mod, question } : null;
+}
+
+function dueReviews() {
+  const now = Date.now();
+  return Object.entries(progress.reviewQueue).filter(([, entry]) => entry.nextReviewAt <= now)
+    .sort(([, first], [, second]) => first.nextReviewAt - second.nextReviewAt);
+}
+
+function recordMiss(key) {
+  const now = Date.now();
+  const missedCount = Math.min(Number.MAX_SAFE_INTEGER, (progress.reviewQueue[key]?.missedCount ?? 0) + 1);
+  progress.reviewQueue[key] = { missedCount, correctStreak: 0, nextReviewAt: now, lastMissedAt: now };
+}
+
+function renderReview(el) {
+  const due = dueReviews();
+  const active = due.find(([key]) => key !== currentView.defer) ?? due[0];
+  const upcoming = Object.values(progress.reviewQueue).reduce((earliest, entry) =>
+    Math.min(earliest, entry.nextReviewAt), Infinity);
+  el.innerHTML = `<div class="lesson-content">
+    <p class="lesson-module-label">Spaced practice</p>
+    <h1 class="lesson-title">Review Missed Ideas</h1>
+    <span class="study-pill" id="review-due">${due.length} due</span>
+    <p class="study-intro">Missed quiz questions appear here. Answer correctly, then recall the idea again on a later day to clear it.</p>
+    ${active ? '<div class="study-panel" id="review-card"></div>' : `<div class="study-panel">
+      <h2>${Number.isFinite(upcoming) ? 'All caught up for now' : 'No missed ideas to review'}</h2>
+      <p>${Number.isFinite(upcoming) ? `Next review: ${formatStudyDate(upcoming)} (UTC).` :
+        'When you miss a question in a module quiz, it will show up here.'}</p>
+    </div>`}
+  </div>`;
+  if (!active) return;
+  const [key, entry] = active;
+  const { mod, question } = findReviewQuestion(key);
+  const card = el.querySelector('#review-card');
+  card.innerHTML = `<p class="lesson-module-label">Module ${mod.id} · ${escapeText(mod.title)}</p>
+    <h2>${escapeText(question.q)}</h2>
+    <div class="quiz-options">${question.options.map(option =>
+      `<button class="quiz-option" type="button">${escapeText(option)}</button>`).join('')}</div>
+    <div role="status" class="study-intro review-feedback"></div>
+    <button class="btn-nav primary" id="continue-review" type="button" hidden></button>`;
+  const options = [...card.querySelectorAll('.quiz-option')];
+  const next = card.querySelector('#continue-review');
+  options.forEach((option, index) => option.addEventListener('click', () => {
+    const correct = index === question.correct;
+    const mastered = correct && entry.correctStreak === 1;
+    if (mastered) delete progress.reviewQueue[key];
+    else if (correct) progress.reviewQueue[key] = { ...entry, correctStreak: 1, nextReviewAt: Date.now() + DAY };
+    else recordMiss(key);
+    progress.reviewsCompleted = Math.min(Number.MAX_SAFE_INTEGER, progress.reviewsCompleted + 1);
+    saveProgress(progress);
+    renderSidebar();
+    el.querySelector('#review-due').textContent = `${dueReviews().length} due`;
+    options.forEach(button => { button.disabled = true; });
+    option.classList.add(correct ? 'correct' : 'incorrect');
+    options[question.correct].classList.add('correct');
+    card.querySelector('[role="status"]').textContent = `${mastered ? 'Correct. Idea cleared.' :
+      correct ? 'Correct. Review again in one day.' : 'Not quite. This idea is still due.'} ${question.explanation}`;
+    next.hidden = false;
+    next.textContent = correct ? 'Continue' : due.length > 1 ? 'Next idea' : 'Try again';
+    next.focus();
+    next.onclick = () => navigateTo({ type: 'review', defer: key });
+  }));
+}
+
+function renderCompletion(el) {
+  const { done, total } = getTotalProgress();
+  const completed = done === total;
+  const date = new Date().toISOString();
+  const completedModules = modules.filter(mod => {
+    const result = getModuleProgress(mod);
+    return result.done === result.total;
+  }).map(({ id, title }) => ({ id, title }));
+  const record = {
+    date,
+    completedModules,
+    lessonsRead: flatItems.filter(item => item.type === 'lesson' && isItemComplete(item)).length,
+    quizzesPassed: flatItems.filter(item => item.type === 'quiz' && isItemComplete(item)).length,
+    scenariosCompleted: flatItems.filter(item => item.type === 'scenario' && isItemComplete(item)).length,
+    reviewsCompleted: progress.reviewsCompleted,
+    placementCheck: progress.placement ? 'Completed' : 'Not taken',
+    description: 'Self-paced practice record, not a certification.',
+  };
+  el.innerHTML = `<div class="lesson-content practice-record">
+    <p class="lesson-module-label">${completed ? 'Course Complete' : 'Course in progress'}</p>
+    <h1 class="lesson-title">Completion Record</h1>
+    <p class="study-intro">${record.description} This snapshot reflects the practice recorded in this browser.</p>
+    ${completed ? `<p class="study-intro">You've completed Technical Fluency for Non-Engineers — The Complete Edition. You now have the conceptual vocabulary to understand, discuss, and make decisions about modern software.</p>
+      <p class="study-intro">One person can carry an idea all the way to reality. Now you know enough about the machinery to do it.</p>` : ''}
+    <div class="study-panel">
+      <h2>What you practiced</h2>
+      <dl class="record-metrics">
+        ${[['Modules completed', `${record.completedModules.length} / ${modules.length}`],
+          ['Lessons read', `${record.lessonsRead} / ${flatItems.filter(item => item.type === 'lesson').length}`],
+          ['Quizzes passed', record.quizzesPassed], ['Scenarios completed', record.scenariosCompleted],
+          ['Spaced reviews completed', record.reviewsCompleted], ['Placement check', record.placementCheck]]
+          .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}
+      </dl>
+      <div class="record-modules">
+        ${completedModules.length ? `<ul class="study-path">${completedModules.map(mod =>
+          `<li>${escapeText(mod.title)}</li>`).join('')}</ul>` : '<p>No modules completed yet.</p>'}
+      </div>
+      <p class="study-intro record-status">A quiz is complete when all questions are attempted. Record date: <time datetime="${date}">${formatStudyDate(date)}</time>.</p>
     </div>
-  `;
+    <div class="study-links">
+      <button class="btn-nav primary" onclick="window.print()">Print / Save Record</button>
+      <button class="btn-nav" id="download-record">Download Record (JSON)</button>
+      <button class="btn-nav" onclick="navigateTo({type:'landing'})">Back to overview</button>
+    </div>
+  </div>`;
+  el.querySelector('#download-record').onclick = () => downloadJSON(record, 'tech-fluency-practice-record.json');
 }
 
 // ═══════════════════════════════════════════════════════
@@ -1683,17 +2000,10 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') setMobileMenu(false, true);
     return;
   }
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-    if (!currentView || currentView.type === 'landing' || currentView.type === 'completion') return;
-    const idx = flatItems.findIndex(i => {
-      if (currentView.type === 'lesson') return i.type === 'lesson' && i.lessonId === currentView.lessonId;
-      if (currentView.type === 'quiz') return i.type === 'quiz' && i.moduleId === currentView.moduleId;
-      if (currentView.type === 'scenario') return i.type === 'scenario' && i.moduleId === currentView.moduleId;
-      return false;
-    });
-    if (idx === -1) return;
-    if (e.key === 'ArrowLeft' && idx > 0) navigateTo(flatItems[idx - 1]);
-    if (e.key === 'ArrowRight' && idx < flatItems.length - 1) navigateTo(flatItems[idx + 1]);
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && currentView) {
+    const { prev, next } = getNeighbors();
+    const item = e.key === 'ArrowLeft' ? prev : next;
+    if (item) navigateTo(item);
   }
 });
 

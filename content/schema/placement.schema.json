@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Technical Fluency placement check",
+  "type": "array",
+  "minItems": 11,
+  "maxItems": 11,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["moduleId", "q", "options", "correct"],
+    "properties": {
+      "moduleId": { "type": "integer", "minimum": 1 },
+      "q": { "type": "string", "minLength": 1 },
+      "options": {
+        "type": "array",
+        "minItems": 2,
+        "uniqueItems": true,
+        "items": { "type": "string", "minLength": 1 }
+      },
+      "correct": { "type": "integer", "minimum": 0 }
+    }
+  }
+}

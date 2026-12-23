@@ -1,5 +1,6 @@
 const { readFile } = require('node:fs/promises');
 const { expect, test } = require('@playwright/test');
+const [firstModule] = require('../content/modules.json');
 
 const empty = { lessons: {}, quizzes: {}, scenarios: {} };
 const backup = progress => ({ version: 2, exportedAt: new Date().toISOString(), progress });
@@ -44,7 +45,8 @@ test('exports empty progress and then all completed item types', async ({ page }
   await page.locator('.scenario-option').first().click();
   await moduleItems.getByRole('button', { name: /Quiz/ }).click();
   for (const question of await page.locator('.quiz-question').all()) {
-    await question.locator('.quiz-option').first().click();
+    await question.locator('.quiz-option').nth(firstModule.quiz.questions[
+      Number(await question.getAttribute('data-qi'))].correct).click();
   }
   expect(await downloadProgress(page)).toEqual({
     lessons: { '1.1': true }, quizzes: { 1: true }, scenarios: { 1: true },
@@ -103,7 +105,7 @@ test('rejects invalid JSON and malformed backups without changing progress', asy
   const invalidFiles = [
     ['{', /Could not read this file as JSON/],
     [JSON.stringify(backup({ ...empty, lessons: { '1.1': 'true' } })), /not a valid Tech Fluency progress backup/],
-    [JSON.stringify(backup({ ...empty, quizzes: { 11: true } })), /not a valid Tech Fluency progress backup/],
+    [JSON.stringify(backup({ ...empty, quizzes: { 12: true } })), /not a valid Tech Fluency progress backup/],
     [JSON.stringify(backup({ ...empty, scenarios: [] })), /not a valid Tech Fluency progress backup/],
   ];
   for (const [contents, message] of invalidFiles) {
