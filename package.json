@@ -1,0 +1,14 @@
+{
+  "name": "tech-fluency",
+  "private": true,
+  "scripts": {
+    "lint": "node --check playwright.config.js && find tests -name '*.js' -type f -exec sh -c 'for file do node --check \"$file\" || exit 1; done' sh {} +",
+    "test": "playwright test",
+    "test:a11y": "playwright test tests/a11y.spec.js",
+    "test:perf": "playwright test tests/perf.spec.js"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@playwright/test": "1.66.1"
+  }
+}

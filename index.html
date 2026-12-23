@@ -20,7 +20,7 @@
   --border-light: #3f3f46;
   --text: #e4e4e7;
   --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
+  --text-muted: #93939f;
   --accent: #818cf8;
   --accent-dim: #6366f1;
   --accent-glow: rgba(99, 102, 241, 0.15);
@@ -61,6 +61,7 @@ body {
 }
 
 .sidebar-header {
+  position: relative;
   padding: 24px 20px 16px;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
@@ -135,7 +136,12 @@ body {
 .module-group { margin-bottom: 2px; }
 
 .module-header {
+  width: 100%;
   padding: 10px 20px 4px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  text-align: left;
   font-size: 0.68rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -150,6 +156,7 @@ body {
 }
 
 .module-header:hover { color: var(--text-secondary); }
+.module-header:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 .module-progress-ring {
   flex-shrink: 0;
@@ -288,7 +295,7 @@ body {
   gap: 12px;
 }
 
-.hamburger {
+.hamburger, .close-menu {
   width: 36px;
   height: 36px;
   border: none;
@@ -301,8 +308,10 @@ body {
   border-radius: 6px;
 }
 
-.hamburger:hover { background: var(--bg-hover); }
-.hamburger svg { width: 20px; height: 20px; }
+.hamburger:hover, .close-menu:hover { background: var(--bg-hover); }
+.hamburger svg, .close-menu svg { width: 20px; height: 20px; }
+
+.close-menu { display: none; }
 
 .topbar-title {
   font-size: 0.85rem;
@@ -327,6 +336,15 @@ body {
 }
 
 .overlay.show { display: block; }
+
+.app-status {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.app-status:has(span:not([hidden])) { padding: 6px 12px; }
+.app-status span:not([hidden]) + span:not([hidden]) { margin-inline-start: 8px; }
 
 /* Content area */
 .content-scroll {
@@ -677,12 +695,12 @@ body {
 }
 
 .btn-nav.primary {
-  background: var(--accent-dim);
+  background: #4f46e5;
   color: #fff;
 }
 
 .btn-nav.primary:hover {
-  background: var(--accent);
+  background: #544cc9;
 }
 
 .nav-group {
@@ -788,7 +806,10 @@ kbd {
     transform: translateX(-100%);
     width: 280px;
   }
+  .sidebar:not(.open) { visibility: hidden; }
   .sidebar.open { transform: translateX(0); }
+  .sidebar-header { padding-right: 52px; }
+  .close-menu { display: flex; position: absolute; top: 16px; right: 12px; }
 
   .topbar { display: flex; }
 
@@ -847,6 +868,11 @@ kbd {
 <!-- Sidebar -->
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
+    <button class="close-menu" id="close-menu" aria-label="Close menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18"/>
+      </svg>
+    </button>
     <div class="sidebar-brand">Complete Edition</div>
     <div class="sidebar-title">Technical Fluency for Non-Engineers</div>
   </div>
@@ -859,12 +885,12 @@ kbd {
       <div class="progress-fill" id="progress-fill"></div>
     </div>
   </div>
-  <nav class="sidebar-nav" id="sidebar-nav"></nav>
+  <nav class="sidebar-nav" id="sidebar-nav" aria-label="Course modules"></nav>
 </aside>
 
 <!-- Mobile top bar -->
 <div class="topbar" id="topbar">
-  <button class="hamburger" id="hamburger" aria-label="Menu">
+  <button class="hamburger" id="hamburger" aria-label="Menu" aria-controls="sidebar" aria-expanded="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
     </svg>
@@ -877,6 +903,7 @@ kbd {
 
 <!-- Main content -->
 <main class="main">
+  <div class="app-status" role="status"><span id="offline-status" hidden></span><span id="progress-status" hidden></span></div>
   <div class="content-scroll" id="content-scroll">
     <div class="content" id="content"><p>Greg Oyan built 43 interactive lessons for people who work with software teams. The lessons cover how applications store data, call APIs and use AI.</p></div><small style="display:block;font:12px/1.5 system-ui;margin:4px 0">Built by <a href="https://greg-oyan.github.io/" style="color:inherit">Greg Oyan</a></small>
   </div>
@@ -1701,13 +1728,36 @@ const MIGRATION_FLAG = 'techFluencyAgentsV2MigrationDone';
 
 function loadProgress() {
   try {
-    const d = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return d && typeof d === 'object' ? d : { lessons: {}, quizzes: {}, scenarios: {} };
-  } catch { return { lessons: {}, quizzes: {}, scenarios: {} }; }
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw !== null) {
+      const saved = JSON.parse(raw);
+      const maps = ['lessons', 'quizzes', 'scenarios'];
+      const isMap = value => value && typeof value === 'object' && !Array.isArray(value);
+      if (!isMap(saved)) throw new Error();
+      if (maps.some(key => !isMap(saved[key]))) {
+        showProgressStatus('Saved progress could not be loaded.');
+      }
+      return Object.fromEntries(maps.map(key => [key, isMap(saved[key]) ? saved[key] : {}]));
+    }
+  } catch {
+    showProgressStatus('Saved progress could not be loaded.');
+  }
+  return { lessons: {}, quizzes: {}, scenarios: {} };
 }
 
 function saveProgress(p) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
+    showProgressStatus('');
+  } catch {
+    showProgressStatus('Progress could not be saved on this device.');
+  }
+}
+
+function showProgressStatus(message) {
+  const status = document.getElementById('progress-status');
+  status.textContent = message;
+  status.hidden = !message;
 }
 
 let progress = loadProgress();
@@ -1778,18 +1828,18 @@ function renderSidebar() {
     group.className = 'module-group';
 
     group.innerHTML = `
-      <div class="module-header" data-module="${m.id}">
-        <svg class="module-progress-ring ${isDone ? 'done' : ''}" width="20" height="20" viewBox="0 0 20 20">
+      <button class="module-header" data-module="${m.id}" aria-expanded="true" aria-controls="module-lessons-${m.id}">
+        <svg class="module-progress-ring ${isDone ? 'done' : ''}" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
           <circle class="track" cx="10" cy="10" r="7"/>
           <circle class="fill" cx="10" cy="10" r="7"
             stroke-dasharray="${circumference}"
             stroke-dashoffset="${offset}"/>
         </svg>
         <span class="module-title-text">${m.id}. ${m.title}</span>
-        <span class="module-badge ${isDone ? 'show' : ''}">&#9733;</span>
+        <span class="module-badge ${isDone ? 'show' : ''}" aria-hidden="true">&#9733;</span>
         <span class="module-time">~${m.time}</span>
-      </div>
-      <div class="module-lessons" data-module-lessons="${m.id}"></div>
+      </button>
+      <div class="module-lessons" data-module-lessons="${m.id}" id="module-lessons-${m.id}"></div>
     `;
 
     const lessonsContainer = group.querySelector('.module-lessons');
@@ -1839,7 +1889,9 @@ function renderSidebar() {
     // Collapse/expand toggle
     const header = group.querySelector('.module-header');
     header.addEventListener('click', () => {
-      lessonsContainer.classList.toggle('collapsed');
+      const collapsed = lessonsContainer.classList.toggle('collapsed');
+      lessonsContainer.hidden = collapsed;
+      header.setAttribute('aria-expanded', String(!collapsed));
     });
 
     nav.appendChild(group);
@@ -1865,17 +1917,21 @@ function updateProgressBar() {
 // CONTENT RENDERING
 // ═══════════════════════════════════════════════════════
 
-function navigateTo(view) {
+function navigateTo(view, focusHeading = true) {
   currentView = view;
   renderContent();
   renderSidebar();
 
   // Close mobile sidebar
-  document.getElementById('sidebar').classList.remove('open');
-  document.getElementById('overlay').classList.remove('show');
+  setMobileMenu(false);
 
   // Scroll to top
   document.getElementById('content-scroll').scrollTop = 0;
+  if (focusHeading) {
+    const heading = document.querySelector('#content h1');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
 }
 
 function renderContent() {
@@ -2118,6 +2174,7 @@ function toggleComplete(lessonId) {
   saveProgress(progress);
   renderContent();
   renderSidebar();
+  document.querySelector('#content .btn-complete').focus({ preventScroll: true });
 }
 
 function markQuizComplete(moduleId) {
@@ -2184,18 +2241,43 @@ function checkCompletion() {
 // MOBILE NAV
 // ═══════════════════════════════════════════════════════
 
-document.getElementById('hamburger').addEventListener('click', () => {
-  document.getElementById('sidebar').classList.add('open');
-  document.getElementById('overlay').classList.add('show');
-});
+const sidebar = document.getElementById('sidebar');
+const overlay = document.getElementById('overlay');
+const hamburger = document.getElementById('hamburger');
+const closeMenu = document.getElementById('close-menu');
+const mobileViewport = matchMedia('(max-width: 768px)');
 
-document.getElementById('overlay').addEventListener('click', () => {
-  document.getElementById('sidebar').classList.remove('open');
-  document.getElementById('overlay').classList.remove('show');
-});
+function setMobileMenu(open, restoreFocus = false) {
+  sidebar.classList.toggle('open', open);
+  overlay.classList.toggle('show', open);
+  hamburger.setAttribute('aria-expanded', String(open));
+  document.querySelector('main').inert = open;
+  document.getElementById('topbar').inert = open;
+  if (open) closeMenu.focus();
+  if (restoreFocus) hamburger.focus();
+}
+
+hamburger.addEventListener('click', () => setMobileMenu(true));
+closeMenu.addEventListener('click', () => setMobileMenu(false, true));
+overlay.addEventListener('click', () => setMobileMenu(false, true));
+mobileViewport.addEventListener('change', () => setMobileMenu(false));
+
+function updateOfflineStatus() {
+  const status = document.getElementById('offline-status');
+  const offline = navigator.onLine === false;
+  status.textContent = offline ? 'Offline' : '';
+  status.hidden = !offline;
+}
+
+window.addEventListener('online', updateOfflineStatus);
+window.addEventListener('offline', updateOfflineStatus);
 
 // Keyboard nav
 document.addEventListener('keydown', (e) => {
+  if (sidebar.classList.contains('open')) {
+    if (e.key === 'Escape') setMobileMenu(false, true);
+    return;
+  }
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     if (!currentView || currentView.type === 'landing' || currentView.type === 'completion') return;
     const idx = flatItems.findIndex(i => {
@@ -2214,8 +2296,8 @@ document.addEventListener('keydown', (e) => {
 // INIT
 // ═══════════════════════════════════════════════════════
 
-renderSidebar();
-navigateTo({ type: 'landing' });
+updateOfflineStatus();
+navigateTo({ type: 'landing' }, false);
 
 </script>
 </body>

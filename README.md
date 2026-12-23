@@ -42,3 +42,26 @@ The training covers 43 lessons across 11 modules:
 ## Live Site
 
 [greg-oyan.github.io/tech-fluency](https://greg-oyan.github.io/tech-fluency)
+
+![Desktop view of the course overview and module navigation](docs/screenshot-desktop.png)
+
+## Running Locally
+
+From the repository root, run `python3 -m http.server 8000` and open <http://localhost:8000/>.
+The site has no build step.
+
+To run the checks, use Node.js 20 and Python 3:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run lint
+npm audit --omit=dev
+npm test
+```
+
+## Limits
+
+- Progress is saved in browser storage for the current site and browser profile. Clearing that storage removes progress. If the browser blocks storage, progress is kept only until the page is closed or reloaded.
+- The course remains usable offline once the page is open, but a fresh load is not guaranteed without an internet connection.
+- The browser checks use Chromium. The accessibility scans cover representative views, not every lesson.
