@@ -189,6 +189,39 @@ body {
 .review-feedback:empty { margin: 0; padding: 0; border: 0; }
 .review-feedback { margin-top: 14px; border-left: 3px solid var(--accent); padding-left: 12px; }
 #continue-review[hidden] { display: none; }
+.practice-kicker { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.practice-card-title { font-size: 1.25rem; margin-bottom: 12px; }
+.simulation-meters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 18px 0; }
+.simulation-meter { background: var(--bg-hover); border-radius: 8px; padding: 10px; }
+.simulation-meter dt { font-weight: 600; }
+.simulation-meter dd { margin-top: 4px; }
+.simulation-meter small { display: block; color: var(--text-secondary); }
+.simulation-options { margin-top: 12px; }
+.simulation-consequence { border-left: 3px solid var(--accent); }
+.simulation-summary h3 { font-size: 1rem; margin: 16px 0 6px; }
+.artifact-nav { margin: 18px 0; }
+.artifact-nav [aria-pressed="true"] { color: var(--text); background: var(--accent-glow); outline: 1px solid var(--accent); }
+.artifact-label { color: var(--accent); }
+.artifact-code { padding: 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; overflow: auto; font-size: 0.82rem; line-height: 1.5; }
+.artifact-list { margin: 6px 0 16px; padding-left: 20px; }
+.artifact-list li { margin: 6px 0; }
+.artifact-annotation { margin: 8px 0; padding: 11px 13px; background: var(--bg-hover); border-radius: 8px; }
+.artifact-annotation summary { cursor: pointer; font-weight: 600; }
+.artifact-annotation p { margin-top: 8px; color: var(--text-secondary); }
+.architecture-map { width: 100%; max-width: 500px; height: auto; display: block; margin: 0 auto 16px; }
+.architecture-node rect { fill: var(--bg-hover); stroke: var(--accent); stroke-width: 2; }
+.architecture-node text { fill: var(--text); font-size: 15px; font-weight: 600; text-anchor: middle; }
+.architecture-path { fill: none; stroke: var(--text-secondary); stroke-width: 2; }
+.sprint-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+.sprint-column { padding: 12px; border: 1px solid var(--border-light); border-radius: 8px; }
+.sprint-column h3 { font-size: 1rem; }
+.sprint-column ul { list-style: none; }
+.sprint-column li { padding: 8px; margin-top: 7px; background: var(--bg-hover); border-radius: 5px; }
+.sprint-column small { display: block; color: var(--text-secondary); }
+@media (min-width: 1100px) {
+  .sprint-board { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .sprint-column { padding: 8px; overflow-wrap: anywhere; }
+}
 @media print {
   body:has(.practice-record) { display: block; height: auto; overflow: visible; color: #000; background: #fff; }
   body:has(.practice-record) :is(.sidebar, .topbar, .app-status, .study-links, .content-scroll > small) { display: none; }
@@ -953,6 +986,11 @@ const STORAGE_KEY = 'techFluencyV2Progress';
 const MIGRATION_FLAG = 'techFluencyAgentsV2MigrationDone';
 const PROGRESS_VERSION = 2;
 const PROGRESS_MAPS = { lesson: 'lessons', quiz: 'quizzes', scenario: 'scenarios' };
+const SIMULATION_DAYS = 10;
+const ARTIFACT_IDS = ['pull-request', 'architecture', 'error-log', 'sprint-board'];
+const PRACTICE_CONTENT = { simulation: 'project simulation', artifacts: 'sample artifacts' };
+const practiceCache = new Map();
+const practiceRequests = new Map();
 const exportProgressButton = document.getElementById('export-progress');
 const importProgressButton = document.getElementById('import-progress');
 const progressFileInput = document.getElementById('progress-file');
@@ -1060,7 +1098,20 @@ function readStudyProgress(saved) {
     reviewQueue,
     reviewsCompleted: isReviewCount(saved.reviewsCompleted) ? saved.reviewsCompleted : 0,
     placement: isPlacementResult(saved.placement) ? saved.placement : null,
+    simulation: isSimulationHistory(saved.simulation) ? saved.simulation : [],
+    artifactsReviewed: isArtifactHistory(saved.artifactsReviewed) ? saved.artifactsReviewed : [],
   };
+}
+
+function isSimulationHistory(value) {
+  return Array.isArray(value) && value.length <= SIMULATION_DAYS &&
+    value.every(id => typeof id === 'string' && /^[a-z]+(?:-[a-z]+)*$/.test(id)) &&
+    new Set(value).size === value.length;
+}
+
+function isArtifactHistory(value) {
+  return Array.isArray(value) && value.every(id => ARTIFACT_IDS.includes(id)) &&
+    new Set(value).size === value.length;
 }
 
 function saveProgress(p, { markMigrated = false } = {}) {
@@ -1183,6 +1234,8 @@ function exportProgress() {
       ...(Object.keys(progress.reviewQueue).length ? { reviewQueue: progress.reviewQueue } : {}),
       ...(progress.reviewsCompleted ? { reviewsCompleted: progress.reviewsCompleted } : {}),
       ...(progress.placement ? { placement: progress.placement } : {}),
+      ...(progress.simulation.length ? { simulation: progress.simulation } : {}),
+      ...(progress.artifactsReviewed.length ? { artifactsReviewed: progress.artifactsReviewed } : {}),
     },
   };
   downloadJSON(data, 'tech-fluency-progress.json');
@@ -1204,15 +1257,17 @@ function validateProgressFile(data) {
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(data.exportedAt) ||
       !Number.isFinite(Date.parse(data.exportedAt)) || !isMap(data.progress)) return false;
   const maps = getProgressKeys();
-  const { reviewQueue, reviewsCompleted, placement } = data.progress;
+  const { reviewQueue, reviewsCompleted, placement, simulation, artifactsReviewed } = data.progress;
   return Object.keys(data.progress).every(key => Object.hasOwn(maps, key) ||
-      ['reviewQueue', 'reviewsCompleted', 'placement'].includes(key)) &&
+      ['reviewQueue', 'reviewsCompleted', 'placement', 'simulation', 'artifactsReviewed'].includes(key)) &&
     Object.entries(maps).every(([name, keys]) =>
       isMap(data.progress[name]) && Object.entries(data.progress[name])
         .every(([key, value]) => keys.has(key) && typeof value === 'boolean')) &&
     (reviewQueue === undefined || (isMap(reviewQueue) && Object.entries(reviewQueue)
       .every(([key, entry]) => findReviewQuestion(key) && isReviewEntry(entry)))) &&
     (reviewsCompleted === undefined || isReviewCount(reviewsCompleted)) &&
+    (simulation === undefined || isSimulationHistory(simulation)) &&
+    (artifactsReviewed === undefined || isArtifactHistory(artifactsReviewed)) &&
     (placement === undefined || (isPlacementResult(placement) &&
       placement.recommendedSkipModules.every(id => modules.some(m => m.id === id))));
 }
@@ -1230,6 +1285,20 @@ async function importProgress(file) {
     showProgressFileStatus('This is not a valid Tech Fluency progress backup (version 2).', true);
     return;
   }
+  if (data.progress.simulation?.length) {
+    let simulation;
+    try {
+      simulation = await fetchPracticeContent('simulation');
+    } catch {
+      showProgressFileStatus('Could not check simulation choices. Try importing again when the simulation can be loaded.', true);
+      return;
+    }
+    if (replaySimulation(simulation, data.progress.simulation).flags.size !== data.progress.simulation.length) {
+      showProgressFileStatus('This progress backup contains an invalid simulation choice.', true);
+      return;
+    }
+  }
+  if (currentView.type === 'simulation') currentView = { type: 'simulation' };
   progress = { ...data.progress, ...readStudyProgress(data.progress) };
   if (currentView.recommended && (!progress.placement ||
       progress.placement.recommendedSkipModules.includes(currentView.moduleId))) {
@@ -1275,7 +1344,8 @@ function renderSidebar() {
   const due = dueReviews().length;
   const skip = progress.placement?.recommendedSkipModules ?? [];
   document.getElementById('study-nav').innerHTML = `
-      ${[['placement', 'Placement Check'], ['review', 'Review Missed Ideas'], ['completion', 'Completion Record']]
+      ${[['placement', 'Placement Check'], ['review', 'Review Missed Ideas'], ['simulation', 'Project Simulation'],
+        ['artifacts', 'Real Artifacts'], ['completion', 'Completion Record']]
         .map(([type, label]) => `<button class="lesson-btn" onclick="navigateTo({type:'${type}'})"
           ${currentView?.type === type ? 'aria-current="page"' : ''}>${label}
           ${type === 'review' ? `<span class="study-pill">${due} due</span>` : ''}</button>`).join('')}
@@ -1443,6 +1513,23 @@ function renderContent(focusHeading = false) {
     renderCompletion(el);
   } else if (currentView.type === 'review') {
     renderReview(el);
+  } else if (Object.hasOwn(PRACTICE_CONTENT, currentView.type)) {
+    const { type } = currentView;
+    const data = practiceCache.get(type);
+    if (!data) {
+      const label = PRACTICE_CONTENT[type];
+      showContentState(el, `Loading ${label}…`, null, focusHeading);
+      fetchPracticeContent(type).then(() => {
+        if (revision === renderRevision) renderContent(el.contains(document.activeElement));
+      }, () => {
+        if (revision === renderRevision) {
+          showContentState(el, `Could not load the ${label}.`, () => renderContent(true), el.contains(document.activeElement));
+        }
+      });
+      return;
+    }
+    if (type === 'simulation') renderSimulation(el, data);
+    else renderArtifacts(el, data);
   } else if (currentView.type === 'placement') {
     if (!progress.placement || currentView.retake) {
       if (!placementQuestions) {
@@ -1483,6 +1570,8 @@ function renderLanding(el) {
       <div class="study-links">
         <button class="btn-nav" onclick="navigateTo({type:'placement'})">Placement Check</button>
         <button class="btn-nav" onclick="navigateTo({type:'review'})">Review Missed Ideas</button>
+        <button class="btn-nav" onclick="navigateTo({type:'simulation'})">Project Simulation</button>
+        <button class="btn-nav" onclick="navigateTo({type:'artifacts'})">Real Artifacts</button>
       </div>
       <div class="landing-stats">
         <span><strong>11</strong> Modules</span>
@@ -1849,6 +1938,8 @@ function renderCompletion(el) {
     lessonsRead: flatItems.filter(item => item.type === 'lesson' && isItemComplete(item)).length,
     quizzesPassed: flatItems.filter(item => item.type === 'quiz' && isItemComplete(item)).length,
     scenariosCompleted: flatItems.filter(item => item.type === 'scenario' && isItemComplete(item)).length,
+    simulationDaysCompleted: progress.simulation.length,
+    artifactsReviewed: [...progress.artifactsReviewed],
     reviewsCompleted: progress.reviewsCompleted,
     placementCheck: progress.placement ? 'Completed' : 'Not taken',
     description: 'Self-paced practice record, not a certification.',
@@ -1865,6 +1956,8 @@ function renderCompletion(el) {
         ${[['Modules completed', `${record.completedModules.length} / ${modules.length}`],
           ['Lessons read', `${record.lessonsRead} / ${flatItems.filter(item => item.type === 'lesson').length}`],
           ['Quizzes passed', record.quizzesPassed], ['Scenarios completed', record.scenariosCompleted],
+          ['Simulation days completed', `${record.simulationDaysCompleted} / ${SIMULATION_DAYS}`],
+          ['Sample artifacts reviewed', `${record.artifactsReviewed.length} / ${ARTIFACT_IDS.length}`],
           ['Spaced reviews completed', record.reviewsCompleted], ['Placement check', record.placementCheck]]
           .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}
       </dl>
@@ -1881,6 +1974,200 @@ function renderCompletion(el) {
     </div>
   </div>`;
   el.querySelector('#download-record').onclick = () => downloadJSON(record, 'tech-fluency-practice-record.json');
+}
+
+function fetchPracticeContent(type) {
+  if (practiceCache.has(type)) return Promise.resolve(practiceCache.get(type));
+  if (!practiceRequests.has(type)) {
+    const request = fetchContent(`./content/${type}.json`).then(data => {
+      const valid = type === 'simulation'
+        ? isMap(data) && Array.isArray(data.days) && data.days.length === SIMULATION_DAYS
+        : Array.isArray(data) && data.length === ARTIFACT_IDS.length && ARTIFACT_IDS.every(id => data.some(item => item?.id === id));
+      if (!valid) throw new Error('Missing practice content');
+      practiceCache.set(type, data);
+      return data;
+    }).finally(() => practiceRequests.delete(type));
+    practiceRequests.set(type, request);
+  }
+  return practiceRequests.get(type);
+}
+
+function replaySimulation(simulation, history) {
+  const flags = new Map();
+  const meters = { ...simulation.initial };
+  for (const [index, id] of history.entries()) {
+    const choice = simulation.days[index]?.choices.find(choice => choice.id === id);
+    if (!choice) break;
+    flags.set(id, choice);
+    for (const meter of Object.keys(meters)) {
+      meters[meter] = Math.max(0, Math.min(10, meters[meter] + choice.delta[meter]));
+    }
+  }
+  return { flags, meters };
+}
+
+function renderSimulation(el, simulation) {
+  const { flags, meters } = replaySimulation(simulation, progress.simulation);
+  const last = currentView.feedback && flags.get(progress.simulation.at(-1));
+  const day = simulation.days[flags.size - (last ? 1 : 0)];
+  const complete = !day;
+  const t = escapeText;
+  el.innerHTML = `<div class="lesson-content">
+    <p class="lesson-module-label">Project Simulation · Two-week project</p>
+    <h1 class="lesson-title">${complete ? 'Day 10 retrospective' : `Day ${day.day}: ${t(day.title)}`}</h1>
+    <div class="practice-kicker">
+      <span class="study-pill">Fictional scenario · ${t(simulation.company)}</span>
+      <span class="study-pill">${flags.size} / ${SIMULATION_DAYS} days completed</span>
+    </div>
+    ${day?.day === 1 ? `<p class="study-intro"><strong>${t(simulation.title)}</strong> — ${t(simulation.brief)}</p>` : ''}
+    <dl class="simulation-meters" aria-label="Illustrative project meters">
+      ${Object.entries(meters).map(([name, value]) => `<div class="simulation-meter">
+        <dt>${name[0].toUpperCase() + name.slice(1)}</dt><dd>${value} / 10<small>${t(simulation.meters[name])}</small></dd>
+      </div>`).join('')}
+    </dl>
+    ${flags.size !== progress.simulation.length ? '<p class="study-intro">Some saved choices no longer match. Continue from the last valid decision.</p>' : ''}
+    ${complete ? renderRetrospective(simulation, flags) : `
+      <p class="study-intro">${t(day.situation)}</p>
+      ${day.callouts.some(callout => flags.has(callout.choice)) ? `<aside class="study-panel simulation-consequence">
+        <h2>Earlier choices matter</h2>
+        <ul class="study-path">${day.callouts.filter(callout => flags.has(callout.choice))
+          .map(callout => `<li>${t(callout.text)}</li>`).join('')}</ul>
+      </aside>` : ''}
+      <section class="study-panel simulation-consequence">
+        ${last ? `<h2 id="simulation-feedback" tabindex="-1">Decision recorded</h2>
+          <p><strong>${t(last.label)}</strong></p><p class="study-intro">${t(last.outcome)}</p>
+          <button class="btn-nav primary" id="simulation-next">${day.day === SIMULATION_DAYS ? 'See retrospective' : `Continue to Day ${day.day + 1}`}</button>`
+          : `<h2>${t(day.prompt)}</h2>
+          <div class="quiz-options simulation-options">${day.choices.map(choice =>
+            `<button class="quiz-option" data-choice="${choice.id}">${t(choice.label)}</button>`).join('')}</div>`}
+      </section>`}
+  </div>`;
+  if (last) {
+    el.querySelector('#simulation-feedback').focus();
+    el.querySelector('#simulation-next').onclick = () => navigateTo({ type: 'simulation' });
+  } else if (!complete) {
+    el.querySelectorAll('[data-choice]').forEach(button => {
+      button.onclick = () => {
+        progress.simulation = [...flags.keys(), button.dataset.choice];
+        saveProgress(progress);
+        currentView = { type: 'simulation', feedback: true };
+        renderContent();
+      };
+    });
+  } else {
+    const reset = el.querySelector('#simulation-reset');
+    reset.onclick = () => {
+      if (!window.confirm('Start over? This replaces your saved simulation decisions.')) return;
+      progress.simulation = [];
+      saveProgress(progress);
+      navigateTo({ type: 'simulation' });
+    };
+  }
+}
+
+function renderRetrospective(simulation, flags) {
+  return `<section class="study-panel simulation-summary">
+    <h2>How your decisions played out</h2>
+    <p class="study-intro">The pilot outcome is more than a meter total. Use these decisions to explain what you would repeat or change.</p>
+    ${simulation.retrospective.map(({ title, refs }) => {
+      const decisions = [...flags].filter(([id]) => refs.includes(id)).map(([, choice]) => choice);
+      return `<h3>${escapeText(title)}</h3><ul class="study-path">${decisions.map(choice =>
+        `<li>${escapeText(choice.outcome)}</li>`).join('')}</ul>`;
+    }).join('')}
+    <div class="study-links">
+      <button class="btn-nav primary" onclick="navigateTo({type:'completion'})">View completion record</button>
+      <button class="btn-nav" id="simulation-reset">Restart simulation</button>
+    </div>
+  </section>`;
+}
+
+function renderArchitecture() {
+  const nodes = [
+    ['Client', 165, 6, 130], ['CDN', 165, 58, 130], ['API Gateway', 165, 110, 130],
+    ['App Service', 165, 162, 130], ['Database', 13, 236, 126], ['Queue', 167, 236, 126], ['Auth', 321, 236, 126],
+  ];
+  return `<svg class="architecture-map" viewBox="0 0 460 280" role="img" aria-labelledby="architecture-title architecture-desc">
+    <title id="architecture-title">Pickup request architecture</title>
+    <desc id="architecture-desc">A client connects through a CDN and an API gateway to an app service.
+      The app service connects to a database, a queue, and an authentication service. Layer notes follow the diagram.</desc>
+    <defs><marker id="architecture-arrow" viewBox="0 0 10 10" refX="8" refY="5"
+      markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--text-secondary)"/></marker></defs>
+    ${['M230 40V56', 'M230 92V108', 'M230 144V160', 'M230 196V234',
+      'M200 196V215H76V234', 'M260 196V215H384V234'].map(path =>
+      `<path class="architecture-path" d="${path}" marker-end="url(#architecture-arrow)"/>`).join('')}
+    ${nodes.map(([label, x, y, width]) => `<g class="architecture-node">
+      <rect x="${x}" y="${y}" width="${width}" height="34" rx="6"/>
+      <text x="${x + width / 2}" y="${y + 22}">${label}</text>
+    </g>`).join('')}
+  </svg>`;
+}
+
+function renderArtifactBody(artifact) {
+  const t = escapeText;
+  const code = (label, text) => `<pre class="artifact-code" tabindex="0" aria-label="${label}"><code>${t(text)}</code></pre>`;
+  switch (artifact.id) {
+    case 'pull-request':
+      return `<h3>${t(artifact.heading)}</h3><p class="study-intro">Branch: <code>${t(artifact.branch)}</code></p>
+        ${code('Pull request diff', artifact.diff)}
+        <h3 class="study-intro">Continuous integration checks</h3>
+        <ul class="artifact-list">${artifact.checks.map(check =>
+          `<li>${t(check.name)} — <strong>${t(check.status)}</strong></li>`).join('')}</ul>
+        <h3>Reviewer comments</h3>
+        <ul class="artifact-list">${artifact.comments.map(comment =>
+          `<li><strong>${t(comment.role)}:</strong> ${t(comment.text)}</li>`).join('')}</ul>`;
+    case 'architecture':
+      return renderArchitecture();
+    case 'error-log':
+      return `<h3 class="practice-card-title">${t(artifact.heading)}</h3>${code('Structured example error log', artifact.log)}`;
+    case 'sprint-board':
+      return `<div class="sprint-board">${artifact.columns.map(column =>
+        `<section class="sprint-column"><h3>${t(column.title)}</h3><small>${t(column.wip)}</small>
+          <ul>${column.cards.map(card => `<li>${t(card.title)}<small>${card.points} story points</small></li>`).join('')}</ul>
+        </section>`).join('')}</div>`;
+  }
+}
+
+function renderArtifacts(el, artifacts) {
+  const active = artifacts.find(artifact => artifact.id === currentView.artifactId) ?? artifacts[0];
+  const reviewed = progress.artifactsReviewed.includes(active.id);
+  const t = escapeText;
+  el.innerHTML = `<div class="lesson-content">
+    <p class="lesson-module-label">Technical reading practice</p>
+    <h1 class="lesson-title">Real Artifacts</h1>
+    <p class="study-intro">Read four realistic examples from the fictional Northstar Pantry pickup project. Expand the notes to see what to ask engineering.</p>
+    <nav class="study-links artifact-nav" aria-label="Choose an artifact">
+      ${artifacts.map(artifact => `<button class="btn-nav" data-artifact="${artifact.id}"
+        aria-pressed="${artifact === active}">${t(artifact.title)}</button>`).join('')}
+    </nav>
+    <article class="study-panel" aria-labelledby="artifact-heading">
+      <div class="practice-kicker"><span class="study-pill artifact-label">Illustrative Sample Artifact</span></div>
+      <h2 id="artifact-heading" tabindex="-1">${t(active.title)}</h2>
+      <p class="study-intro">${t(active.subtitle)}</p>
+      ${renderArtifactBody(active)}
+      <h3 class="study-intro">What to notice</h3>
+      ${active.notes.map(note => `<details class="artifact-annotation">
+        <summary>${t(note.title)}</summary><p>${t(note.text)}</p>
+      </details>`).join('')}
+      <div class="study-links">
+        <button class="btn-nav primary" id="mark-artifact" aria-disabled="${reviewed}">${reviewed ? 'Reviewed' : 'Mark artifact reviewed'}</button>
+      </div>
+    </article>
+  </div>`;
+  el.querySelectorAll('[data-artifact]').forEach(button => {
+    button.onclick = () => {
+      currentView = { type: 'artifacts', artifactId: button.dataset.artifact };
+      renderContent();
+      el.querySelector('#artifact-heading').focus();
+    };
+  });
+  const mark = el.querySelector('#mark-artifact');
+  mark.onclick = () => {
+    if (progress.artifactsReviewed.includes(active.id)) return;
+    progress.artifactsReviewed.push(active.id);
+    saveProgress(progress);
+    mark.setAttribute('aria-disabled', 'true');
+    mark.textContent = 'Reviewed';
+  };
 }
 
 // ═══════════════════════════════════════════════════════

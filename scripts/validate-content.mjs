@@ -22,6 +22,38 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+function validatePracticeContent() {
+  const simulation = checkSchema('simulation.json', ajv.compile(readJSON('schema/simulation.schema.json')));
+  const artifacts = checkSchema('artifacts.json', ajv.compile(readJSON('schema/artifacts.schema.json')));
+  const choices = new Map();
+  assert(Object.values(simulation.initial).every(value => value >= 0), 'Simulation: initial meters cannot be negative');
+  simulation.days.forEach((day, index) => {
+    assert(day.day === index + 1, 'Simulation: days must be in order from 1 to 10');
+    for (const { choice } of day.callouts) {
+      assert(choices.has(choice), `Simulation day ${day.day}: callout must reference an earlier choice (${choice})`);
+    }
+    for (const { id } of day.choices) {
+      assert(!choices.has(id), `Simulation: duplicate choice ID (${id})`);
+      choices.set(id, day.day);
+    }
+  });
+  for (const { refs } of simulation.retrospective) {
+    assert(refs.every(id => choices.has(id)), 'Simulation: unknown retrospective choice');
+    const referencedDays = new Set(refs.map(id => choices.get(id)));
+    assert(simulation.days.filter(day => referencedDays.has(day.day))
+      .every(day => day.choices.every(choice => refs.includes(choice.id))),
+    'Simulation: retrospective sections must cover every branch of any referenced day');
+  }
+  assert(new Set(artifacts.map(artifact => artifact.id)).size === 4, 'Artifacts: expected one of each artifact kind');
+  const architecture = artifacts.find(artifact => artifact.id === 'architecture');
+  assert(architecture.notes.map(note => note.title).join('|') === 'Client|CDN|API Gateway|App Service|Database|Queue|Auth',
+    'Artifacts: architecture annotations must match diagram layers in order');
+  const board = artifacts.find(artifact => artifact.id === 'sprint-board');
+  assert(board.columns.map(column => column.title).join('|') === 'Backlog|In Progress|In Review|Blocked|Done',
+    'Artifacts: sprint board columns must appear in workflow order');
+  console.log(`Validated ${simulation.days.length} simulation days and ${artifacts.length} illustrative artifacts.`);
+}
+
 function validateContent() {
   const modules = checkSchema('modules.json', ajv.compile(readJSON('schema/modules.schema.json')));
   const placement = checkSchema('placement.json', ajv.compile(readJSON('schema/placement.schema.json')));
@@ -64,6 +96,7 @@ function validateContent() {
     assert(question.correct < question.options.length, `Placement module ${question.moduleId}: answer index out of range`);
   }
   assert(remainingModules.size === 0, 'Placement: each module must have a question');
+  validatePracticeContent();
   console.log(`Validated ${moduleIds.size} modules and ${lessonIds.size} lessons.`);
   console.log(`Validated ${placement.length} placement questions.`);
 }

@@ -1,0 +1,290 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 4,
+  "maxItems": 4,
+  "items": {
+    "oneOf": [
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "subtitle",
+          "notes",
+          "heading",
+          "branch",
+          "diff",
+          "checks",
+          "comments"
+        ],
+        "properties": {
+          "id": {
+            "const": "pull-request"
+          },
+          "title": {
+            "$ref": "#/definitions/text"
+          },
+          "subtitle": {
+            "$ref": "#/definitions/text"
+          },
+          "notes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "text"
+              ],
+              "properties": {
+                "title": {
+                  "$ref": "#/definitions/text"
+                },
+                "text": {
+                  "$ref": "#/definitions/text"
+                }
+              }
+            }
+          },
+          "heading": {
+            "$ref": "#/definitions/text"
+          },
+          "branch": {
+            "$ref": "#/definitions/text"
+          },
+          "diff": {
+            "$ref": "#/definitions/text"
+          },
+          "checks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "status"
+              ],
+              "properties": {
+                "name": {
+                  "$ref": "#/definitions/text"
+                },
+                "status": {
+                  "enum": [
+                    "Passed",
+                    "Pending",
+                    "Failed"
+                  ]
+                }
+              }
+            }
+          },
+          "comments": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "role",
+                "text"
+              ],
+              "properties": {
+                "role": {
+                  "$ref": "#/definitions/text"
+                },
+                "text": {
+                  "$ref": "#/definitions/text"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "subtitle",
+          "notes"
+        ],
+        "properties": {
+          "id": {
+            "const": "architecture"
+          },
+          "title": {
+            "$ref": "#/definitions/text"
+          },
+          "subtitle": {
+            "$ref": "#/definitions/text"
+          },
+          "notes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "text"
+              ],
+              "properties": {
+                "title": {
+                  "$ref": "#/definitions/text"
+                },
+                "text": {
+                  "$ref": "#/definitions/text"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "subtitle",
+          "notes",
+          "heading",
+          "log"
+        ],
+        "properties": {
+          "id": {
+            "const": "error-log"
+          },
+          "title": {
+            "$ref": "#/definitions/text"
+          },
+          "subtitle": {
+            "$ref": "#/definitions/text"
+          },
+          "notes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "text"
+              ],
+              "properties": {
+                "title": {
+                  "$ref": "#/definitions/text"
+                },
+                "text": {
+                  "$ref": "#/definitions/text"
+                }
+              }
+            }
+          },
+          "heading": {
+            "$ref": "#/definitions/text"
+          },
+          "log": {
+            "$ref": "#/definitions/text"
+          }
+        }
+      },
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "subtitle",
+          "notes",
+          "columns"
+        ],
+        "properties": {
+          "id": {
+            "const": "sprint-board"
+          },
+          "title": {
+            "$ref": "#/definitions/text"
+          },
+          "subtitle": {
+            "$ref": "#/definitions/text"
+          },
+          "notes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "text"
+              ],
+              "properties": {
+                "title": {
+                  "$ref": "#/definitions/text"
+                },
+                "text": {
+                  "$ref": "#/definitions/text"
+                }
+              }
+            }
+          },
+          "columns": {
+            "type": "array",
+            "minItems": 5,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "wip",
+                "cards"
+              ],
+              "properties": {
+                "title": {
+                  "$ref": "#/definitions/text"
+                },
+                "wip": {
+                  "$ref": "#/definitions/text"
+                },
+                "cards": {
+                  "type": "array",
+                  "minItems": 0,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "title",
+                      "points"
+                    ],
+                    "properties": {
+                      "title": {
+                        "$ref": "#/definitions/text"
+                      },
+                      "points": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "maxItems": 5
+          }
+        }
+      }
+    ]
+  },
+  "definitions": {
+    "text": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
