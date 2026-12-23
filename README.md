@@ -1,5 +1,7 @@
 # Technical Fluency for Non-Engineers
 
+Created by [Greg Oyan](https://greg-oyan.github.io/) · [Citation](CITATION.cff)
+
 An interactive training app for non-engineers who need to work effectively with software teams. Built to teach the mental models behind modern software, AI products, and technical collaboration — without requiring anyone to learn to code.
 
 ## Why I Built This
