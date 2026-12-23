@@ -96,6 +96,13 @@ function validateContent() {
     assert(question.correct < question.options.length, `Placement module ${question.moduleId}: answer index out of range`);
   }
   assert(remainingModules.size === 0, 'Placement: each module must have a question');
+  const guides = checkSchema('facilitator-guides.json', ajv.compile(readJSON('schema/facilitator-guides.schema.json')));
+  const unguidedModules = new Set(moduleIds);
+  for (const guide of guides) {
+    assert(unguidedModules.delete(guide.moduleId), `Facilitator guides: unknown or repeated module ID ${guide.moduleId}`);
+  }
+  assert(unguidedModules.size === 0, 'Facilitator guides: each module needs a guide');
+  console.log(`Validated ${guides.length} facilitator discussion guides.`);
   validatePracticeContent();
   console.log(`Validated ${moduleIds.size} modules and ${lessonIds.size} lessons.`);
   console.log(`Validated ${placement.length} placement questions.`);

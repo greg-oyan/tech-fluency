@@ -1,0 +1,68 @@
+[
+  {
+    "moduleId": 1,
+    "prompt": "Trace a click from interface to logic to state. Where could the user’s view disagree with the stored value?",
+    "exercise": "Draw three boxes for a cart update. Pass a note between them showing what is read, changed, and displayed.",
+    "debrief": "What evidence would distinguish a display bug from an incorrect stored value?"
+  },
+  {
+    "moduleId": 2,
+    "prompt": "What is the difference between a change being reviewed, merged, and available to users?",
+    "exercise": "Have groups sort a pull request, a passing test, a staging check, and a production deployment into a plausible sequence.",
+    "debrief": "Which check would you want before rollout, and which check belongs after rollout?"
+  },
+  {
+    "moduleId": 3,
+    "prompt": "Where does a promise made by one service become a dependency for another?",
+    "exercise": "Sketch an invite workflow. Add a revoked invite, a timeout, and a duplicate request; identify which decisions need engineering input.",
+    "debrief": "Which edge case is a launch blocker and why?"
+  },
+  {
+    "moduleId": 4,
+    "prompt": "Two reports disagree on active accounts. What could each report be counting?",
+    "exercise": "Give groups two definitions of an active account and have them write one shared definition, source, and expected refresh interval.",
+    "debrief": "How would you explain a difference caused by timing rather than missing data?"
+  },
+  {
+    "moduleId": 5,
+    "prompt": "If a page is slow, how would you decide which system to check first?",
+    "exercise": "Walk the illustrative architecture diagram. Pick one place to measure latency and one signal that would change your next step.",
+    "debrief": "What would convince you that more web servers would help?"
+  },
+  {
+    "moduleId": 6,
+    "prompt": "If a user can sign in, does that mean they can open every record?",
+    "exercise": "List what staff in two stores should be allowed to read. Write one allowed case and one denied case without using real customer data.",
+    "debrief": "Where should the access rule be enforced, and how would you know it is working?"
+  },
+  {
+    "moduleId": 7,
+    "prompt": "What outcome is most important when moving a deadline earlier?",
+    "exercise": "Use the illustrative sprint board to make space for an urgent request without adding work in progress. State what moves out.",
+    "debrief": "What changed in the commitment, and who needs to hear about it?"
+  },
+  {
+    "moduleId": 8,
+    "prompt": "What does a polished AI demonstration leave untested?",
+    "exercise": "Write two inputs that a policy-answering tool should handle, including one with no reliable source. Define an acceptable fallback.",
+    "debrief": "How would you tell the difference between valid formatting and a supported answer?"
+  },
+  {
+    "moduleId": 9,
+    "prompt": "When is it worth letting a system choose its next action rather than fixing the sequence?",
+    "exercise": "Role-play the brain, menu, and hands on paper. Give the brain a tool error and ask it to decide whether to retry, stop, or escalate.",
+    "debrief": "What action needs human approval, and how would you check that the system asked for it?"
+  },
+  {
+    "moduleId": 10,
+    "prompt": "What is a helpful follow-up when engineering says an estimate slipped?",
+    "exercise": "In pairs, turn ‘Why isn’t it done?’ into questions about dependencies, options, and the cost of keeping the date.",
+    "debrief": "Which question uncovered a decision the group could actually make?"
+  },
+  {
+    "moduleId": 11,
+    "prompt": "What must be true before a successful demo becomes a safe pilot?",
+    "exercise": "Have the group draft a handover with scope, rollout owner, a signal to watch, and a reason to pause. Use only illustrative project facts.",
+    "debrief": "What would you say is ready, and what still needs evidence?"
+  }
+]

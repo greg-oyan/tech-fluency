@@ -218,6 +218,25 @@ body {
 .sprint-column ul { list-style: none; }
 .sprint-column li { padding: 8px; margin-top: 7px; background: var(--bg-hover); border-radius: 5px; }
 .sprint-column small { display: block; color: var(--text-secondary); }
+.team-rate-list { list-style: none; }
+.team-rate-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 8px 10px; border-bottom: 1px solid var(--border-light); }
+.team-rate-list .lowest-rate { border-left: 3px solid var(--amber); }
+.team-rate-list small { grid-column: 1 / -1; color: var(--amber); }
+.team-guide h3 { margin-top: 10px; font-size: 0.95rem; }
+.study-field { display: grid; gap: 5px; margin: 12px 0; min-width: 0; }
+.study-field :is(input:not([type=checkbox]), textarea, select) {
+  width: 100%; min-width: 0; color: var(--text); background: var(--bg); padding: 9px;
+  font: inherit; border: 1px solid var(--border-light); border-radius: 6px;
+}
+.study-field textarea { resize: vertical; }
+.study-field small { color: var(--text-secondary); }
+.roleplay-toggle { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.roleplay-toggle input { accent-color: var(--accent); width: 18px; height: 18px; }
+.roleplay-rates { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 0 12px; }
+.roleplay-budget { margin: 12px 0; font-weight: 600; }
+.roleplay-reply { white-space: pre-wrap; overflow-wrap: anywhere; }
+.team-feedback, .roleplay-feedback { color: var(--text-secondary); }
+.team-feedback:empty, .roleplay-feedback:empty { margin: 0; }
 @media (min-width: 1100px) {
   .sprint-board { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .sprint-column { padding: 8px; overflow-wrap: anywhere; }
@@ -988,7 +1007,20 @@ const PROGRESS_VERSION = 2;
 const PROGRESS_MAPS = { lesson: 'lessons', quiz: 'quizzes', scenario: 'scenarios' };
 const SIMULATION_DAYS = 10;
 const ARTIFACT_IDS = ['pull-request', 'architecture', 'error-log', 'sprint-board'];
-const PRACTICE_CONTENT = { simulation: 'project simulation', artifacts: 'sample artifacts' };
+const PRACTICE_CONTENT = { simulation: 'project simulation', artifacts: 'sample artifacts', team: 'facilitator guides' };
+const PRACTICE_FILES = { simulation: 'simulation', artifacts: 'artifacts', team: 'facilitator-guides' };
+const ROLEPLAY_KEY = 'techFluencyRoleplayKey';
+const ROLEPLAY_SETTINGS = 'techFluencyRoleplaySettings';
+const ROLEPLAY_SPEND = 'techFluencyRoleplaySpend';
+const ROLEPLAY_DEFAULTS = { enabled: false, endpoint: 'https://api.openai.com/v1/chat/completions',
+  model: 'gpt-4o-mini', cap: 0.5, inputRate: 0.15, outputRate: 0.60 };
+const ROLEPLAY_PERSONAS = {
+  engineer: ['Skeptical Staff Engineer', 'Question the feasibility of a pickup pilot after an estimate slips. Ask about dependencies and what can be cut.'],
+  sponsor: ['Impatient VP of Product', 'Move the fictional pickup pilot demo earlier. Ask the learner to explain a tradeoff in scope or timing.'],
+  reviewer: ['Security Reviewer', 'Ask the learner how store staff access only their own orders. Ask for a concrete test or launch condition.'],
+};
+const ROLEPLAY_MAX_OUTPUT = 180;
+const ROLEPLAY_MICROS = 1000000;
 const practiceCache = new Map();
 const practiceRequests = new Map();
 const exportProgressButton = document.getElementById('export-progress');
@@ -1134,6 +1166,12 @@ function showProgressStatus(message) {
 
 let progress = loadProgress();
 let currentView = null;
+let cohortReport = null;
+let cohortRevision = 0;
+let roleplayReply = '';
+let roleplayBusy = false;
+let roleplayStatus = '';
+let roleplayPersona = 'engineer';
 
 let modules = [];
 let flatItems = [];
@@ -1345,7 +1383,8 @@ function renderSidebar() {
   const skip = progress.placement?.recommendedSkipModules ?? [];
   document.getElementById('study-nav').innerHTML = `
       ${[['placement', 'Placement Check'], ['review', 'Review Missed Ideas'], ['simulation', 'Project Simulation'],
-        ['artifacts', 'Real Artifacts'], ['completion', 'Completion Record']]
+        ['artifacts', 'Real Artifacts'], ['team', 'Team Edition'], ['roleplay', 'AI Role-Play (Optional)'],
+        ['completion', 'Completion Record']]
         .map(([type, label]) => `<button class="lesson-btn" onclick="navigateTo({type:'${type}'})"
           ${currentView?.type === type ? 'aria-current="page"' : ''}>${label}
           ${type === 'review' ? `<span class="study-pill">${due} due</span>` : ''}</button>`).join('')}
@@ -1513,6 +1552,8 @@ function renderContent(focusHeading = false) {
     renderCompletion(el);
   } else if (currentView.type === 'review') {
     renderReview(el);
+  } else if (currentView.type === 'roleplay') {
+    renderRoleplay(el);
   } else if (Object.hasOwn(PRACTICE_CONTENT, currentView.type)) {
     const { type } = currentView;
     const data = practiceCache.get(type);
@@ -1529,7 +1570,8 @@ function renderContent(focusHeading = false) {
       return;
     }
     if (type === 'simulation') renderSimulation(el, data);
-    else renderArtifacts(el, data);
+    else if (type === 'artifacts') renderArtifacts(el, data);
+    else renderTeam(el, data);
   } else if (currentView.type === 'placement') {
     if (!progress.placement || currentView.retake) {
       if (!placementQuestions) {
@@ -1572,6 +1614,8 @@ function renderLanding(el) {
         <button class="btn-nav" onclick="navigateTo({type:'review'})">Review Missed Ideas</button>
         <button class="btn-nav" onclick="navigateTo({type:'simulation'})">Project Simulation</button>
         <button class="btn-nav" onclick="navigateTo({type:'artifacts'})">Real Artifacts</button>
+        <button class="btn-nav" onclick="navigateTo({type:'team'})">Team Edition</button>
+        <button class="btn-nav" onclick="navigateTo({type:'roleplay'})">AI Role-Play (Optional)</button>
       </div>
       <div class="landing-stats">
         <span><strong>11</strong> Modules</span>
@@ -1979,10 +2023,13 @@ function renderCompletion(el) {
 function fetchPracticeContent(type) {
   if (practiceCache.has(type)) return Promise.resolve(practiceCache.get(type));
   if (!practiceRequests.has(type)) {
-    const request = fetchContent(`./content/${type}.json`).then(data => {
+    const request = fetchContent(`./content/${PRACTICE_FILES[type]}.json`).then(data => {
       const valid = type === 'simulation'
         ? isMap(data) && Array.isArray(data.days) && data.days.length === SIMULATION_DAYS
-        : Array.isArray(data) && data.length === ARTIFACT_IDS.length && ARTIFACT_IDS.every(id => data.some(item => item?.id === id));
+        : type === 'artifacts'
+          ? Array.isArray(data) && data.length === ARTIFACT_IDS.length && ARTIFACT_IDS.every(id => data.some(item => item?.id === id))
+          : Array.isArray(data) && data.length === modules.length && modules.every(module =>
+            data.some(guide => guide?.moduleId === module.id && ['prompt', 'exercise', 'debrief'].every(key => typeof guide[key] === 'string')));
       if (!valid) throw new Error('Missing practice content');
       practiceCache.set(type, data);
       return data;
@@ -2168,6 +2215,377 @@ function renderArtifacts(el, artifacts) {
     mark.setAttribute('aria-disabled', 'true');
     mark.textContent = 'Reviewed';
   };
+}
+
+function sampleLearners() {
+  return [[1, 2, 3, 4, 5, 7], [1, 2, 3, 7], [1, 2, 4, 6, 8], [1, 5, 9, 10]].map((ids, index) => {
+    const learner = { lessons: {}, quizzes: {}, scenarios: {}, reviewQueue: {} };
+    for (const module of modules.filter(module => ids.includes(module.id))) {
+      for (const item of getModuleItems(module)) {
+        learner[PROGRESS_MAPS[item.type]][item.lessonId ?? item.moduleId] = true;
+      }
+    }
+    for (const [key, count] of [['6:0', index + 1], [index % 2 === 0 ? '8:4' : '9:4', 2], ['11:4', 1]]) {
+      learner.reviewQueue[key] = { missedCount: count };
+    }
+    return learner;
+  });
+}
+
+function summarizeCohort(learners, source) {
+  const moduleCompletion = modules.map(module => {
+    const items = getModuleItems(module);
+    const completedLearners = learners.filter(learner => items.every(item =>
+      learner[PROGRESS_MAPS[item.type]][item.lessonId ?? item.moduleId] === true)).length;
+    return { moduleId: module.id, title: module.title, completedLearners,
+      completionPercent: Math.round(100 * completedLearners / learners.length) };
+  });
+  const lowestCompletion = Math.min(...moduleCompletion.map(module => module.completedLearners));
+  const missed = new Map();
+  for (const learner of learners) {
+    for (const [key, { missedCount }] of Object.entries(learner.reviewQueue ?? {})) {
+      const match = findReviewQuestion(key);
+      if (!match) continue;
+      const entry = missed.get(key) ?? { moduleId: match.mod.id, question: match.question.q, learners: 0, misses: 0 };
+      entry.learners++;
+      entry.misses = Math.min(Number.MAX_SAFE_INTEGER, entry.misses + missedCount);
+      missed.set(key, entry);
+    }
+  }
+  return {
+    source, learnerCount: learners.length, moduleCompletion,
+    lowestCompletionModules: moduleCompletion.filter(module => module.completedLearners === lowestCompletion).map(module => module.moduleId),
+    mostMissedConcepts: [...missed.values()].sort((a, b) => b.learners - a.learners || b.misses - a.misses),
+  };
+}
+
+function paintCohort(el) {
+  const report = cohortReport;
+  const target = el.querySelector('#group-gaps');
+  const t = escapeText;
+  target.innerHTML = `<h2>Group-Level Gaps</h2>
+    ${!report ? '<p>No cohort loaded. Import learner backups or preview sample data.</p>' : `
+      <p><strong>${report.source === 'sample' ? 'Illustrative Sample Cohort (Sample Data)' : 'Imported cohort'}</strong> ·
+        ${report.learnerCount} ${report.learnerCount === 1 ? 'learner' : 'learners'}</p>
+      <p class="study-intro">A module counts as complete only when all its lessons, quiz, and any scenario are complete. Import one backup per learner.</p>
+      <h3>Module completion rates</h3>
+      <ul class="team-rate-list">${report.moduleCompletion.map(module => {
+        const lowest = report.lowestCompletionModules.includes(module.moduleId);
+        return `<li class="${lowest ? 'lowest-rate' : ''}"><span>${module.moduleId}. ${t(module.title)}</span>
+          <strong>${module.completionPercent}% (${module.completedLearners}/${report.learnerCount})</strong>
+          ${lowest ? '<small>Lowest completion</small>' : ''}</li>`;
+      }).join('')}</ul>
+      <h3 class="study-intro">Most-missed quiz concepts</h3>
+      <p class="study-intro">From unresolved review queues, ranked by learners affected, then misses. Cleared ideas are not included.</p>
+      ${report.mostMissedConcepts.length ? `<ol class="study-path">${report.mostMissedConcepts.slice(0, 5).map(concept =>
+        `<li>Module ${concept.moduleId}: ${t(concept.question)} <strong>· ${concept.learners} affected, ${concept.misses} misses</strong></li>`).join('')}</ol>`
+        : '<p>No missed quiz concepts were recorded in those backups.</p>'}
+      <div class="study-links"><button class="btn-nav primary" id="group-download">Export Group Summary (JSON)</button>
+        <button class="btn-nav" id="clear-cohort">Clear cohort</button></div>`}
+  `;
+  if (report) {
+    target.querySelector('#group-download').onclick = () => downloadJSON(report, 'tech-fluency-group-summary.json');
+    target.querySelector('#clear-cohort').onclick = () => {
+      cohortRevision++;
+      cohortReport = null;
+      paintCohort(el);
+      el.querySelector('#cohort-files').focus();
+      el.querySelector('#cohort-status').textContent = 'Cohort cleared.';
+    };
+  }
+}
+
+function renderTeam(el, guides) {
+  const t = escapeText;
+  el.innerHTML = `<div class="lesson-content">
+    <p class="lesson-module-label">Facilitator view · Local only</p>
+    <h1 class="lesson-title">Team Edition</h1>
+    <p class="study-intro">Use learning gaps to choose a discussion, not to rank people. Only aggregate results are kept for this visit. Files are read on this device, never uploaded.</p>
+    <section class="study-panel">
+      <h2>Load a cohort</h2>
+      <label class="study-field">Import learner progress files
+        <input id="cohort-files" type="file" multiple accept=".json">
+      </label>
+      <button class="btn-nav" id="sample-cohort">Load illustrative sample cohort</button>
+      <p class="team-feedback" id="cohort-status" role="status"></p>
+    </section>
+    <section class="study-panel" id="group-gaps"></section>
+    <section class="study-panel" id="discussion-guides">
+      <h2>Discussion Guides</h2>
+      <p class="study-intro">Open any module for a facilitator prompt, a group exercise, and a debrief question.</p>
+      ${modules.map(module => {
+        const guide = guides.find(guide => guide.moduleId === module.id);
+        return `<details class="artifact-annotation team-guide"><summary>${module.id}. ${t(module.title)}</summary>
+          <h3>Facilitator prompt</h3><p>${t(guide.prompt)}</p>
+          <h3>Group exercise</h3><p>${t(guide.exercise)}</p>
+          <h3>Debrief question</h3><p>${t(guide.debrief)}</p></details>`;
+      }).join('')}
+    </section>
+  </div>`;
+  paintCohort(el);
+  const status = el.querySelector('#cohort-status');
+  el.querySelector('#sample-cohort').onclick = () => {
+    cohortRevision++;
+    cohortReport = summarizeCohort(sampleLearners(), 'sample');
+    paintCohort(el);
+    status.textContent = 'Sample cohort loaded. No learner files were used.';
+  };
+  el.querySelector('#cohort-files').onchange = async event => {
+    const files = [...event.target.files];
+    event.target.value = '';
+    if (!files.length) return;
+    const revision = ++cohortRevision;
+    const learners = [];
+    status.textContent = 'Reading files on this device…';
+    for (const file of files) {
+      try {
+        const data = JSON.parse(await file.text());
+        if (validateProgressFile(data)) learners.push(data.progress);
+      } catch { /* counted as invalid below */ }
+      if (revision !== cohortRevision) return;
+    }
+    const invalid = files.length - learners.length;
+    if (learners.length) cohortReport = summarizeCohort(learners, 'imported');
+    if (currentView.type !== 'team') return;
+    paintCohort(el);
+    el.querySelector('#cohort-status').textContent = learners.length
+      ? `Loaded ${learners.length} learner ${learners.length === 1 ? 'backup' : 'backups'}.${invalid ? ` Skipped ${invalid} invalid ${invalid === 1 ? 'file' : 'files'}.` : ''}`
+      : 'No valid Tech Fluency progress backups were found. The current cohort was not changed.';
+  };
+}
+
+function roleplayEndpoint(value) {
+  try {
+    const url = new URL(value);
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if ((url.protocol === 'https:' || (url.protocol === 'http:' && loopback)) &&
+        !url.username && !url.password && !url.hash && !url.search) return url.href;
+  } catch { /* invalid endpoint */ }
+  return null;
+}
+
+function readRoleplaySettings() {
+  try {
+    const data = JSON.parse(localStorage.getItem(ROLEPLAY_SETTINGS));
+    if (isMap(data) && typeof data.enabled === 'boolean' && roleplayEndpoint(data.endpoint) &&
+        typeof data.model === 'string' && data.model.trim() && [data.cap, data.inputRate, data.outputRate]
+          .every(value => Number.isFinite(value) && value >= 0 && value <= 100000)) return data;
+  } catch { /* blocked storage or invalid settings */ }
+  return { ...ROLEPLAY_DEFAULTS };
+}
+
+function readRoleplaySpend() {
+  const raw = localStorage.getItem(ROLEPLAY_SPEND);
+  if (raw === null) return 0;
+  const amount = Number(raw);
+  if (!Number.isSafeInteger(amount) || amount < 0) throw new Error('Invalid estimate');
+  return amount;
+}
+
+function roleplayBudgetText(settings, amount) {
+  return `Estimated spend: $${(amount / ROLEPLAY_MICROS).toFixed(6)} of $${settings.cap.toFixed(2)} USD`;
+}
+
+function renderRoleplay(el) {
+  const settings = readRoleplaySettings();
+  let spend = 0, hasKey = false, storageAvailable = true;
+  try {
+    spend = readRoleplaySpend();
+    hasKey = Boolean(localStorage.getItem(ROLEPLAY_KEY));
+  } catch { storageAvailable = false; }
+  const t = escapeText;
+  el.innerHTML = `<div class="lesson-content">
+    <p class="lesson-module-label">Optional practice · Bring your own key</p>
+    <h1 class="lesson-title">AI Role-Play (Optional)</h1>
+    <span class="study-pill">${settings.enabled ? 'ON · Opted in' : 'OFF by default'}</span>
+    <p class="study-intro">The entire course and 10-day simulation work without AI.</p>
+    <button class="btn-nav" onclick="navigateTo({type:'simulation'})">Use the non-AI Project Simulation</button>
+    <section class="study-panel">
+      <h2>Set up AI Role-Play</h2>
+      <label class="roleplay-toggle"><input id="roleplay-enable" type="checkbox" ${settings.enabled ? 'checked' : ''}> Enable AI Role-Play</label>
+      <p class="study-intro">To start, opt in and save the endpoint, model, provider rates, and your own key. Only send fictional practice text. Your key is stored only in this browser, never in your progress backup, and sent to the selected provider with your message. Only use an endpoint you trust. Browser storage is not a vault.</p>
+      <p class="roleplay-feedback" id="roleplay-status" role="status"></p>
+      <form id="roleplay-settings" autocomplete="off" ${settings.enabled ? '' : 'hidden'}>
+        <label class="study-field">API endpoint<input name="endpoint" type="url" maxlength="500" required value="${t(settings.endpoint)}"></label>
+        <label class="study-field">Model name<input name="model" maxlength="100" required value="${t(settings.model)}"></label>
+        <label class="study-field">API key<input name="key" type="password" autocomplete="off" maxlength="1000" placeholder="${hasKey ? 'A key is saved' : 'No key saved'}">
+          <small>Leave blank to keep the existing key. Clear it below before switching providers.</small></label>
+        <div class="roleplay-rates">
+          <label class="study-field">Spending cap (USD)<input name="cap" type="number" min="0" max="100000" step="0.01" required value="${settings.cap}"></label>
+          <label class="study-field">Input USD / million tokens<input name="inputRate" type="number" min="0" max="100000" step="any" required value="${settings.inputRate}"></label>
+          <label class="study-field">Output USD / million tokens<input name="outputRate" type="number" min="0" max="100000" step="any" required value="${settings.outputRate}"></label>
+        </div>
+        <button class="btn-nav primary" type="submit">Save role-play settings</button>
+      </form>
+      <div class="study-links">
+        <button class="btn-nav" id="clear-roleplay-key">Clear Saved Key</button>
+        <button class="btn-nav" id="reset-roleplay-spend">Reset estimated spend</button>
+      </div>
+      <p class="roleplay-budget" id="roleplay-budget">${storageAvailable ? roleplayBudgetText(settings, spend) : 'Local spending tracker unavailable.'}</p>
+      <p class="study-intro">The app reserves an estimate before sending and blocks requests that would exceed the local cap. Verify the editable rates with your provider. This cap cannot enforce provider billing; set a provider-side limit if available. Resetting here does not erase charges.</p>
+    </section>
+    ${settings.enabled && hasKey && storageAvailable ? `<section class="study-panel">
+      <h2>Practice a conversation</h2>
+      <form id="roleplay-send">
+        <label class="study-field">Choose a persona<select name="persona">
+          ${Object.entries(ROLEPLAY_PERSONAS).map(([id, [name]]) =>
+            `<option value="${id}" ${roleplayPersona === id ? 'selected' : ''}>${name}</option>`).join('')}
+        </select></label>
+        <label class="study-field">Your message<textarea name="message" rows="3" maxlength="2000" required></textarea></label>
+        <button class="btn-nav primary" type="submit">${roleplayBusy ? 'Waiting for response…' : 'Send role-play message'}</button>
+      </form>
+    </section>` : settings.enabled ? '<p class="study-intro">Save an API key before sending a role-play message.</p>' : ''}
+    <p class="roleplay-feedback" id="roleplay-request-status" role="status"></p>
+    <section class="study-panel" id="roleplay-response" ${settings.enabled && roleplayReply ? '' : 'hidden'}>
+      <h2><span class="study-pill artifact-label">AI-Generated Role-Play</span></h2>
+      <p class="study-intro">This response is simulated and may be inaccurate.</p>
+      <p class="roleplay-reply"></p>
+    </section>
+  </div>`;
+  const status = el.querySelector('#roleplay-status');
+  const settingsForm = el.querySelector('#roleplay-settings');
+  const requestForm = el.querySelector('#roleplay-send');
+  const changed = (id, message) => {
+    renderContent();
+    el.querySelector('#roleplay-status').textContent = message;
+    el.querySelector(id).focus();
+  };
+  const storageError = () => { status.textContent = 'Role-play storage is unavailable. You can still use the non-AI simulation.'; };
+  const enable = el.querySelector('#roleplay-enable');
+  if (!storageAvailable) storageError();
+  el.querySelector('.roleplay-reply').textContent = settings.enabled ? roleplayReply : '';
+  el.querySelector('#roleplay-request-status').textContent = roleplayStatus;
+  const controls = [enable, ...settingsForm.elements, el.querySelector('#clear-roleplay-key'),
+    el.querySelector('#reset-roleplay-spend'), ...(requestForm?.elements ?? [])];
+  controls.forEach(control => { control.disabled = roleplayBusy; });
+  enable.onchange = () => {
+    try {
+      localStorage.setItem(ROLEPLAY_SETTINGS, JSON.stringify({ ...settings, enabled: enable.checked }));
+      if (!enable.checked) { roleplayReply = ''; roleplayStatus = ''; }
+      changed('#roleplay-enable', enable.checked ? 'Role-play enabled. No message has been sent.' : 'Role-play is off.');
+    } catch {
+      enable.checked = settings.enabled;
+      storageError();
+    }
+  };
+  settingsForm.onsubmit = event => {
+    event.preventDefault();
+    const fields = new FormData(settingsForm);
+    const endpoint = roleplayEndpoint(fields.get('endpoint'));
+    const model = fields.get('model').trim();
+    if (!endpoint || !model) {
+      status.textContent = 'Enter a model and an HTTPS endpoint (HTTP is allowed only on loopback), without URL credentials, query or fragment.';
+      return;
+    }
+    const key = fields.get('key').trim();
+    if (hasKey && endpoint !== settings.endpoint && !key) {
+      status.textContent = 'Clear the saved key or enter a replacement before changing endpoints.';
+      return;
+    }
+    try {
+      if (key || endpoint !== settings.endpoint) localStorage.removeItem(ROLEPLAY_KEY);
+      localStorage.setItem(ROLEPLAY_SETTINGS, JSON.stringify({ ...settings, endpoint, model,
+        cap: Number(fields.get('cap')), inputRate: Number(fields.get('inputRate')), outputRate: Number(fields.get('outputRate')) }));
+      if (key) localStorage.setItem(ROLEPLAY_KEY, key);
+      changed('#roleplay-settings button', 'Role-play settings saved locally.');
+    } catch { storageError(); }
+  };
+  el.querySelector('#clear-roleplay-key').onclick = () => {
+    try {
+      localStorage.removeItem(ROLEPLAY_KEY);
+      roleplayReply = '';
+      roleplayStatus = '';
+      changed('#clear-roleplay-key', 'Saved key removed from this browser.');
+    } catch { storageError(); }
+  };
+  el.querySelector('#reset-roleplay-spend').onclick = async () => {
+    try {
+      await withRoleplayLedger(() => localStorage.removeItem(ROLEPLAY_SPEND));
+      if (currentView.type === 'roleplay') changed('#reset-roleplay-spend', 'Local estimate reset. Provider charges are unchanged.');
+    } catch { storageError(); }
+  };
+  if (!requestForm) return;
+  requestForm.elements.persona.onchange = event => { roleplayPersona = event.target.value; };
+  requestForm.onsubmit = async event => {
+    event.preventDefault();
+    if (roleplayBusy) return;
+    const fields = new FormData(requestForm);
+    const text = fields.get('message').trim();
+    if (!text) {
+      el.querySelector('#roleplay-request-status').textContent = 'Enter a practice message before sending.';
+      return;
+    }
+    roleplayBusy = true;
+    roleplayStatus = 'Checking the local cap…';
+    renderContent();
+    try {
+      const result = await withRoleplayLedger(() => requestRoleplay(fields.get('persona'), text));
+      if (result.reply) roleplayReply = result.reply;
+      roleplayStatus = result.status;
+    } catch {
+      roleplayStatus = 'Role-play could not use the local spending tracker. No new request was started if the estimate could not be saved.';
+    } finally {
+      roleplayBusy = false;
+      if (currentView.type === 'roleplay') {
+        renderContent();
+        const feedback = el.querySelector(roleplayStatus === 'Role-play reply received.' ? '#roleplay-response' : '#roleplay-request-status');
+        feedback.tabIndex = -1;
+        feedback.focus();
+      }
+    }
+  };
+}
+
+function withRoleplayLedger(run) {
+  return navigator.locks ? navigator.locks.request(ROLEPLAY_SPEND, run) : run();
+}
+
+function estimateRoleplay(input, output, settings) {
+  return Math.max(1, Math.ceil(input * settings.inputRate + output * settings.outputRate));
+}
+
+async function requestRoleplay(persona, message) {
+  const settings = readRoleplaySettings();
+  const key = localStorage.getItem(ROLEPLAY_KEY);
+  if (!settings.enabled || !key) return { status: 'Enable role-play and save a key before sending.' };
+  if (!Object.hasOwn(ROLEPLAY_PERSONAS, persona)) return { status: 'Choose a role-play persona.' };
+  const [name, direction] = ROLEPLAY_PERSONAS[persona];
+  const messages = [
+    { role: 'system', content: `You are the ${name} in a fictional grocery pickup pilot. ${direction} Keep your reply brief, stay in character, and ask one follow-up question. Do not request real customer data or credentials.` },
+    { role: 'user', content: message },
+  ];
+  const prior = readRoleplaySpend();
+  const cap = Math.round(settings.cap * ROLEPLAY_MICROS);
+  const inputEstimate = new TextEncoder().encode(JSON.stringify(messages)).length + 64;
+  const reserve = estimateRoleplay(inputEstimate, ROLEPLAY_MAX_OUTPUT, settings);
+  if (prior >= cap) {
+    return { status: 'Spending cap blocks this request. Raise the cap or reset the local estimate.' };
+  }
+  if (prior + reserve > cap) {
+    return { status: 'Spending cap blocks this request. Raise the cap, shorten the message, or reset the local estimate.' };
+  }
+  localStorage.setItem(ROLEPLAY_SPEND, String(prior + reserve));
+  try {
+    const response = await fetch(settings.endpoint, {
+      method: 'POST', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model: settings.model, messages, max_tokens: ROLEPLAY_MAX_OUTPUT }),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!response.ok) throw new Error('Provider rejected request');
+    const data = await response.json();
+    const reply = data?.choices?.[0]?.message?.content;
+    if (typeof reply !== 'string' || !reply.trim()) throw new Error('Missing role-play response');
+    const input = data.usage?.prompt_tokens;
+    const output = data.usage?.completion_tokens;
+    if ([input, output].every(value => Number.isSafeInteger(value) && value >= 0)) {
+      const charge = estimateRoleplay(input, output, settings);
+      localStorage.setItem(ROLEPLAY_SPEND, String(Math.min(Number.MAX_SAFE_INTEGER, prior + charge)));
+    }
+    return { reply: reply.replaceAll(key, '[redacted]'), status: 'Role-play reply received.' };
+  } catch {
+    return { status: 'No reply could be shown. Check the endpoint, model, key and browser CORS support. The reserved estimate was kept because the provider may have processed the request.' };
+  }
 }
 
 // ═══════════════════════════════════════════════════════
