@@ -1961,7 +1961,11 @@ function recallForm() {
   return `<form class="recall-form">
     <label class="study-field">Type your answer (Active Recall)<input type="text" name="recall" autocomplete="off" maxlength="500"></label>
     <button class="btn-nav" type="submit">Check answer</button>
-  </form>`;
+  </form>
+  <div class="recall-self-check" hidden>
+    <button class="btn-nav" type="button" data-recall-correct>I got it</button>
+    <button class="btn-nav" type="button" data-recall-review>Review again</button>
+  </div>`;
 }
 
 const recallStopWords = new Set('a an and as at be by does for from how in is it of on or that the their they this to was what when where which who will with you your'.split(' '));
@@ -1975,37 +1979,60 @@ function significantWords(words) {
     .map(word => word.length > 4 ? word.replace(/ies$/, 'y').replace(/([^s])s$/, '$1') : word));
 }
 
-function matchesRecall(value, question) {
+function gradeRecall(value, question) {
   const words = recallWords(value);
-  const expected = recallWords(question.options[question.correct]);
-  if (words.join(' ') === expected.join(' ')) return true;
-  if (words.some(word => /^(no|not|never|without|neither)$/.test(word) && !expected.includes(word))) return false;
-  const significant = significantWords(words);
-  const target = significantWords(expected);
-  const otherOptions = question.options.filter((_, index) => index !== question.correct).map(option => significantWords(recallWords(option)));
-  const distinctive = [...target].filter(word => !otherOptions.every(option => option.has(word)));
-  const keyWords = distinctive.length ? distinctive : [...target];
-  const matched = keyWords.filter(word => significant.has(word)).length;
-  const targetMatches = [...target].filter(word => significant.has(word)).length;
-  const bestAlternative = Math.max(0, ...otherOptions.map(option => [...option].filter(word => significant.has(word)).length));
-  return keyWords.length > 0 && matched >= Math.min(3, Math.ceil(keyWords.length * 0.6)) && targetMatches > bestAlternative;
+  const normalized = words.join(' ');
+  const expected = question.options[question.correct];
+  const alternatives = question.options.filter((_, index) => index !== question.correct);
+  if (alternatives.some(option => recallWords(option).join(' ') === normalized)) return false;
+  if (recallWords(expected).join(' ') === normalized) return true;
+
+  const [lead, detail] = expected.split(' — ');
+  if (!detail || recallWords(lead).join(' ') !== normalized) return null;
+  const terms = significantWords(words);
+  const coveredByAlternative = alternatives.some(option => {
+    const other = significantWords(recallWords(option));
+    return [...terms].every(term => other.has(term));
+  });
+  return terms.size && !coveredByAlternative ? true : null;
 }
 
 function wireRecall(card, question, attempt, feedback, respond) {
   const form = card.querySelector('.recall-form');
   const input = form.elements.recall;
+  const selfCheck = card.querySelector('.recall-self-check');
+  const gotIt = selfCheck.querySelector('[data-recall-correct]');
+  const showSelfCheck = () => {
+    lockRecall(card);
+    selfCheck.hidden = false;
+    feedback.textContent = `Compare your answer with the course answer: ${question.options[question.correct]}. Did you recall the same idea?`;
+  };
+  const selfAssess = correct => {
+    respond({ option: null, correct, selfAssessed: true });
+    if (input.isConnected && card.closest('.quiz-card')) input.focus();
+  };
+  gotIt.onclick = () => selfAssess(true);
+  selfCheck.querySelector('[data-recall-review]').onclick = () => selfAssess(false);
   input.value = attempt.draft;
+  if (attempt.awaitingSelfCheck && !attempt.answer) showSelfCheck();
   input.addEventListener('input', () => { attempt.draft = input.value; });
   form.addEventListener('submit', event => {
     event.preventDefault();
-    if (attempt.answer) return;
+    if (attempt.answer || attempt.awaitingSelfCheck) return;
     if (!recallWords(input.value).length) {
       feedback.textContent = 'Type an answer or choose one of the options.';
       input.focus();
       return;
     }
     attempt.draft = input.value;
-    respond({ option: null, correct: matchesRecall(input.value, question) });
+    const correct = gradeRecall(input.value, question);
+    if (correct === null) {
+      attempt.awaitingSelfCheck = true;
+      showSelfCheck();
+      gotIt.focus();
+      return;
+    }
+    respond({ option: null, correct });
     if (input.isConnected && card.closest('.quiz-card')) input.focus();
   });
 }
@@ -2014,10 +2041,12 @@ function lockRecall(card) {
   const form = card.querySelector('.recall-form');
   form.elements.recall.readOnly = true;
   form.querySelector('button').disabled = true;
+  card.querySelector('.recall-self-check').hidden = true;
 }
 
 function answerMessage(answer, question) {
   if (answer.correct) return 'Correct.';
+  if (answer.selfAssessed) return 'Marked for review.';
   const expected = question.options[question.correct];
   return answer.option === null ? `Not quite. Key terms did not match the course answer: ${expected}` : `Not quite. Course answer: ${expected}`;
 }

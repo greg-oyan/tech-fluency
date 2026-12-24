@@ -221,5 +221,37 @@ for (const [device, viewport] of Object.entries({
       await page.goto('/#lesson/1.1');
       await expect(view(page).getByRole('heading', { name: 'End-of-Lesson Summary' })).toBeVisible();
     });
+
+    test('typed paraphrases and swapped roles require a self-check before affecting progress', async ({ page }) => {
+      await page.goto('/#quiz/5');
+      const latency = view(page).locator('.quiz-question').filter({ hasText: 'What does latency measure?' });
+      const answer = card => card.getByRole('textbox', { name: 'Type your answer (Active Recall)' });
+      const feedback = card => card.locator('[aria-live="polite"]');
+      await answer(latency).fill('elapsed time for an operation');
+      await answer(latency).press('Enter');
+      await expect(feedback(latency)).toContainText('How long an operation takes');
+      await expect(latency.locator('.quiz-explanation')).toBeHidden();
+      await home(page);
+      await resume(page).click();
+      await expect(answer(latency)).toHaveValue('elapsed time for an operation');
+      await latency.getByRole('button', { name: 'I got it' }).click();
+      await expect(feedback(latency)).toHaveText('Correct.');
+
+      await page.goto('/#quiz/11');
+      const order = view(page).locator('.quiz-question').filter({ hasText: 'Save on an order form' });
+      await answer(order).fill('The backend sends the change and the frontend validates and stores it');
+      await answer(order).press('Enter');
+      await expect(feedback(order)).toContainText('Compare your answer');
+      await expect(order.locator('.quiz-explanation')).toBeHidden();
+      await order.getByRole('button', { name: 'Review again' }).click();
+      await expect(feedback(order)).toContainText('Due now');
+      await view(page).getByRole('button', { name: 'Open review queue' }).click();
+      const review = view(page).locator('#review-card');
+      await answer(review).fill('The interface sends the change; the server validates and saves it.');
+      await answer(review).press('Enter');
+      await expect(feedback(review)).toContainText('Compare your answer');
+      await review.getByRole('button', { name: 'I got it' }).click();
+      await expect(feedback(review)).toContainText('Returns tomorrow');
+    });
   });
 }
