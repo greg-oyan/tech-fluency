@@ -3274,10 +3274,11 @@ document.addEventListener('keydown', (e) => {
   } else if (key === 'm' && currentView.type === 'lesson') {
     document.querySelector('#content .btn-complete')?.click();
   } else if (/^[1-4]$/.test(key) && currentView.type === 'quiz') {
-    const question = e.target.closest?.('.quiz-question:not([data-answered])') ??
-      document.querySelector('.quiz-question:not([data-answered])');
+    const enabled = '.quiz-option:enabled:not([aria-disabled="true"])';
+    const available = `.quiz-question:not([data-answered]):has(${enabled})`;
+    const question = e.target.closest?.(available) ?? document.querySelector(available);
     const option = question?.querySelectorAll('.quiz-option')[Number(key) - 1];
-    if (option) { e.preventDefault(); option.focus(); option.click(); }
+    if (option?.matches(enabled)) { e.preventDefault(); option.focus(); option.click(); }
   }
 });
 

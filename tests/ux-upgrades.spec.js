@@ -318,7 +318,9 @@ for (const [device, viewport] of Object.entries({
       await expect(latency.locator('.quiz-explanation')).toBeHidden();
       const latencyOptions = latency.getByRole('button').and(latency.locator('.quiz-option'));
       for (const option of await latencyOptions.all()) await expect(option).toBeDisabled();
-      await page.keyboard.press(String(modules[4].quiz.questions.find(q => q.q === 'What does latency measure?').correct + 1));
+      const firstAvailable = view(page).locator('.quiz-question').first();
+      await page.keyboard.press(String(modules[4].quiz.questions[0].correct + 1));
+      await expect(feedback(firstAvailable)).toHaveText('Correct.');
       await expect(feedback(latency)).toContainText('Compare your answer');
       await expect(latency.locator('.quiz-explanation')).toBeHidden();
       await home(page);
