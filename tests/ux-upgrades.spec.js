@@ -168,6 +168,25 @@ for (const [device, viewport] of Object.entries({
       await expect(heading(page)).toHaveText(firstModule.lessons[1].title);
     });
 
+    test('Finish leaves the final quiz for another incomplete item or the completion record', async ({ page }) => {
+      const finalModule = modules.at(-1);
+      await page.goto(`/#quiz/${finalModule.id}`);
+      await view(page).getByRole('button', { name: /Finish/ }).click();
+      await expect(heading(page)).toHaveText(firstModule.lessons[0].title);
+
+      const allButFinalQuiz = {
+        lessons: Object.fromEntries(modules.flatMap(module => module.lessons.map(lesson => [lesson.id, true]))),
+        scenarios: Object.fromEntries(modules.filter(module => module.scenario).map(module => [module.id, true])),
+        quizzes: Object.fromEntries(modules.slice(0, -1).filter(module => module.quiz).map(module => [module.id, true])),
+      };
+      await page.evaluate(progress => localStorage.setItem('techFluencyV2Progress', JSON.stringify(progress)), allButFinalQuiz);
+      await page.reload();
+      await expect(heading(page)).toHaveText('Quiz');
+      await view(page).getByRole('button', { name: /Finish/ }).click();
+      await expect(heading(page)).toHaveText('Completion Record');
+      await expect(view(page).getByText('Course in progress', { exact: true })).toBeVisible();
+    });
+
     test('search withholds course actions on load failure and recovers after retry', async ({ page }) => {
       await page.route('**/content/modules.json', route => route.abort(), { times: 1 });
       await page.goto('/');

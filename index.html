@@ -3025,8 +3025,8 @@ function markScenarioComplete(moduleId) {
   }
 }
 
-function findFirstIncomplete() {
-  return flatItems.find(i => !isItemComplete(i)) || null;
+function findFirstIncomplete(excludedKey) {
+  return flatItems.find(item => !isItemComplete(item) && getItemKey(item) !== excludedKey) || null;
 }
 
 function startOrResume() {
@@ -3040,12 +3040,8 @@ function startOrResume() {
 }
 
 function checkCompletion() {
-  const { done, total } = getTotalProgress();
-  if (done === total) {
-    navigateTo({ type: 'completion' });
-  } else {
-    startOrResume();
-  }
+  const remaining = findFirstIncomplete(getItemKey(currentView));
+  navigateTo(remaining ?? { type: 'completion' });
 }
 
 // ═══════════════════════════════════════════════════════
