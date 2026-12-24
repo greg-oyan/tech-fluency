@@ -293,6 +293,11 @@ for (const [device, viewport] of Object.entries({
       await answer(latency).press('Enter');
       await expect(feedback(latency)).toContainText('How long an operation takes');
       await expect(latency.locator('.quiz-explanation')).toBeHidden();
+      const latencyOptions = latency.getByRole('button').and(latency.locator('.quiz-option'));
+      for (const option of await latencyOptions.all()) await expect(option).toBeDisabled();
+      await page.keyboard.press(String(modules[4].quiz.questions.find(q => q.q === 'What does latency measure?').correct + 1));
+      await expect(feedback(latency)).toContainText('Compare your answer');
+      await expect(latency.locator('.quiz-explanation')).toBeHidden();
       await home(page);
       await resume(page).click();
       await expect(answer(latency)).toHaveValue('elapsed time for an operation');
@@ -312,6 +317,7 @@ for (const [device, viewport] of Object.entries({
       await answer(review).fill('The interface sends the change; the server validates and saves it.');
       await answer(review).press('Enter');
       await expect(feedback(review)).toContainText('Compare your answer');
+      for (const option of await review.locator('.quiz-option').all()) await expect(option).toBeDisabled();
       await review.getByRole('button', { name: 'I got it' }).click();
       await expect(feedback(review)).toContainText('Returns tomorrow');
     });

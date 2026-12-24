@@ -2019,6 +2019,7 @@ function wireRecall(card, question, attempt, feedback, respond) {
   const gotIt = selfCheck.querySelector('[data-recall-correct]');
   const showSelfCheck = () => {
     lockRecall(card);
+    card.querySelectorAll('.quiz-option').forEach(option => { option.disabled = true; });
     selfCheck.hidden = false;
     feedback.textContent = `Compare your answer with the course answer: ${question.options[question.correct]}. Did you recall the same idea?`;
   };
