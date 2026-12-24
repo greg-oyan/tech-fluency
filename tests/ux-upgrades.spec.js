@@ -149,6 +149,25 @@ for (const [device, viewport] of Object.entries({
       await expect(module).toHaveAttribute('aria-expanded', 'false');
     });
 
+    test('holding quiz and navigation keys acts only on the first keydown', async ({ page }) => {
+      await page.goto('/#quiz/1');
+      await expect(heading(page)).toHaveText('Quiz');
+      await page.keyboard.down('1');
+      await page.keyboard.down('1');
+      await page.keyboard.up('1');
+      const answered = view(page).locator('.quiz-question[data-answered]');
+      await expect(answered).toHaveCount(1);
+      await page.keyboard.press('1');
+      await expect(answered).toHaveCount(2);
+
+      await page.goto('/#lesson/1.1');
+      await expect(heading(page)).toHaveText(firstModule.lessons[0].title);
+      await page.keyboard.down('j');
+      await page.keyboard.down('j');
+      await page.keyboard.up('j');
+      await expect(heading(page)).toHaveText(firstModule.lessons[1].title);
+    });
+
     test('search withholds course actions on load failure and recovers after retry', async ({ page }) => {
       await page.route('**/content/modules.json', route => route.abort(), { times: 1 });
       await page.goto('/');
