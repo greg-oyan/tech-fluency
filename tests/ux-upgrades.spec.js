@@ -106,6 +106,26 @@ for (const [device, viewport] of Object.entries({
       await expect(heading(other)).toHaveText(modules[1].lessons[0].title);
     });
 
+    test('a legacy bookmark survives saving placement without visiting another lesson', async ({ page }) => {
+      const bookmark = { view: 'lesson', id: modules[1].lessons[0].id };
+      await page.addInitScript(lastVisited => {
+        if (sessionStorage.getItem('seededLegacyBookmark')) return;
+        sessionStorage.setItem('seededLegacyBookmark', 'true');
+        localStorage.setItem('techFluencyV2Progress', JSON.stringify({ lessons: {}, quizzes: {}, scenarios: {}, lastVisited }));
+      }, bookmark);
+      await page.goto('/#placement');
+      await expect(heading(page)).toHaveText('Placement Check');
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('techFluencyLastVisited')))).toEqual(bookmark);
+      for (const option of await view(page).getByRole('radio', { name: 'Not sure yet' }).all()) await option.check();
+      await view(page).getByRole('button', { name: 'See recommended path' }).click();
+      await expect(heading(page)).toHaveText('Your recommended path');
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('techFluencyV2Progress')))).not.toHaveProperty('lastVisited');
+      await page.reload();
+      await home(page);
+      await resume(page).click();
+      await expect(heading(page)).toHaveText(modules[1].lessons[0].title);
+    });
+
     test('fuzzy search, empty results, shortcut help and lesson shortcuts work with a keyboard', async ({ page }) => {
       await page.goto('/');
       await expect(heading(page)).toBeVisible();

@@ -1279,12 +1279,17 @@ function showProgressStatus(message) {
 }
 
 function loadLastVisited() {
+  let legacy = null;
   try {
     const saved = localStorage.getItem(LAST_VISITED_KEY);
-    return saved === null ? JSON.parse(localStorage.getItem(STORAGE_KEY))?.lastVisited : JSON.parse(saved);
-  } catch {
-    return null;
-  }
+    if (saved !== null) return JSON.parse(saved);
+    const bookmark = JSON.parse(localStorage.getItem(STORAGE_KEY))?.lastVisited;
+    if (isMap(bookmark)) {
+      legacy = bookmark;
+      localStorage.setItem(LAST_VISITED_KEY, JSON.stringify(legacy));
+    }
+  } catch { /* resume is best-effort */ }
+  return legacy;
 }
 
 function saveLastVisited(state) {
