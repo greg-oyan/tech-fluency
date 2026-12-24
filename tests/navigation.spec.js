@@ -47,6 +47,7 @@ test('saves lesson completion across reload and resumes at the first incomplete 
   await expect(page.locator('#progress-pct')).toHaveText('2%');
 
   await page.reload();
+  await page.getByRole('button', { name: 'Course Map', exact: true }).click();
   await page.getByRole('button', { name: /Resume where you left off/ }).click();
   await expect(lessonHeading(page)).toHaveText(baseline['1.2'].title);
   await page.getByRole('button', { name: /Prev/ }).click();

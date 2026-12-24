@@ -48,6 +48,7 @@ test('the project simulation resumes locally without calling an AI provider', as
   await content.locator('[data-choice="narrow-pilot"]').click();
   await content.getByRole('button', { name: 'Continue to Day 2' }).click();
   await page.reload();
+  await page.getByRole('button', { name: 'Course Map', exact: true }).click();
   await content.getByRole('button', { name: 'Project Simulation' }).click();
   await expect(content.getByRole('heading', { name: 'Day 2: Deadline change' })).toBeVisible();
   await expect(content.getByText(/pilot brief gives you an agreed workflow/)).toBeVisible();
@@ -147,6 +148,7 @@ test('role-play is opt-in, uses a mock provider, blocks over-cap requests and ke
   await expect(content.getByLabel('Choose a persona')).toHaveValue('reviewer');
   expect(requests).toBe(1);
   await page.reload();
+  await page.getByRole('button', { name: 'Course Map', exact: true }).click();
   await content.getByRole('button', { name: roleplayName, exact: true }).click();
   await expect(content.getByRole('checkbox')).toBeChecked();
   expect(await page.evaluate(() => localStorage.getItem('techFluencyRoleplayKey'))).toBe(mockKey);
@@ -200,6 +202,7 @@ for (const width of [1440, 390]) {
     await view(page).getByRole('button', { name: 'Load illustrative sample cohort' }).click();
     await view(page).locator('.team-guide summary').first().click();
     await check();
+    await page.getByRole('button', { name: 'Course Map', exact: true }).click();
     await openFromLanding(page, roleplayName);
     await check();
     await configureMock(page);

@@ -12,6 +12,7 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
+  color-scheme: dark;
   --bg: #0c0c0e;
   --bg-sidebar: #131316;
   --bg-card: #18181b;
@@ -35,9 +36,35 @@
   --red-glow: rgba(239, 68, 68, 0.15);
   --sidebar-w: 300px;
   --transition: 200ms ease;
+  --reading-size: 1.08rem;
 }
 
-html { font-size: 16px; }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f9fafc;
+  --bg-sidebar: #f0f2f8;
+  --bg-card: #fff;
+  --bg-hover: #e9ecf4;
+  --border: #d0d5e2;
+  --border-light: #747b8d;
+  --text: #1d2434;
+  --text-secondary: #343e54;
+  --text-muted: #47526a;
+  --accent: #4035aa;
+  --accent-dim: #5144c0;
+  --accent-glow: rgba(81, 68, 192, 0.1);
+  --green: #146037;
+  --green-dim: #21764a;
+  --amber: #774505;
+  --amber-dim: #925711;
+  --red: #9d2929;
+  --red-dim: #ad3838;
+}
+
+:root[data-reading-size="small"] { --reading-size: 1rem; }
+:root[data-reading-size="large"] { --reading-size: 1.25rem; }
+:root[data-reading-font="serif"] { --reading-font: Georgia, serif; }
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Roboto, sans-serif;
   background: var(--bg);
@@ -243,7 +270,7 @@ body {
 }
 @media print {
   body:has(.practice-record) { display: block; height: auto; overflow: visible; color: #000; background: #fff; }
-  body:has(.practice-record) :is(.sidebar, .topbar, .app-status, .study-links, .content-scroll > small) { display: none; }
+  body:has(.practice-record) :is(.sidebar, .topbar, .app-status, .study-links, .content-scroll > small, .course-toolbar, .skip-link) { display: none; }
   body:has(.practice-record) :is(main, .content-scroll, .content, .practice-record) { overflow: visible; height: auto; max-width: none; padding: 0; margin: 0; }
   .practice-record :is(.study-panel, .record-metrics div) { background: none; border: 1px solid #ccc; }
   .practice-record :is(.lesson-title, .study-intro, .record-metrics dt) { color: #000; }
@@ -391,6 +418,8 @@ body {
 .main {
   margin-left: var(--sidebar-w);
   height: 100vh;
+  height: 100dvh;
+  padding-bottom: 56px;
   display: flex;
   flex-direction: column;
 }
@@ -410,8 +439,9 @@ body {
 }
 
 .hamburger, .close-menu {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
   border: none;
   background: none;
   color: var(--text);
@@ -483,18 +513,6 @@ body {
 .content-state { padding-top: 10vh; }
 .content-state h2 { margin-bottom: 16px; }
 
-/* Lesson content */
-.lesson-content {
-  opacity: 0;
-  transform: translateY(12px);
-  transition: opacity 0.35s ease, transform 0.35s ease;
-}
-
-.lesson-content.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
 .lesson-module-label {
   font-size: 0.8rem;
   font-weight: 600;
@@ -513,10 +531,16 @@ body {
   letter-spacing: -0.025em;
 }
 
+.lesson-body {
+  font-family: var(--reading-font, inherit);
+  font-size: var(--reading-size);
+  line-height: 1.8;
+}
+
 .lesson-body p {
   color: var(--text-secondary);
   margin-bottom: 28px;
-  font-size: 1.08rem;
+  font-size: inherit;
   line-height: 1.8;
 }
 
@@ -549,7 +573,7 @@ body {
   padding: 20px 24px;
   margin: 32px 0;
   border-radius: 0 8px 8px 0;
-  font-size: 1.02rem;
+  font-size: var(--reading-size);
   color: var(--text-secondary);
   line-height: 1.75;
 }
@@ -569,7 +593,7 @@ body {
   margin: 32px 0;
 }
 
-.quiz-card h3 {
+.quiz-card h2 {
   font-size: 1.1rem;
   font-weight: 600;
   color: var(--text);
@@ -630,7 +654,6 @@ body {
 }
 
 .quiz-option.revealed {
-  opacity: 0.5;
   cursor: default;
 }
 
@@ -675,7 +698,7 @@ body {
   margin: 32px 0;
 }
 
-.scenario-card h3 {
+.scenario-card h2 {
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -730,7 +753,6 @@ body {
 }
 
 .scenario-option.revealed {
-  opacity: 0.5;
   cursor: default;
 }
 
@@ -826,7 +848,7 @@ body {
 }
 
 /* Landing page */
-.landing { text-align: center; padding-top: 10vh; }
+.landing { text-align: center; }
 
 .landing-icon {
   font-size: 2.5rem;
@@ -865,6 +887,22 @@ body {
 
 .landing-stats span { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .landing-stats strong { color: var(--text-secondary); font-size: 1.3rem; }
+.course-map { margin-top: 36px; text-align: left; }
+.course-map h2 { margin-bottom: 16px; }
+.course-map ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; list-style: none; }
+.course-map li { display: grid; gap: 4px; align-content: start; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); }
+.course-map li .btn-nav { color: var(--accent); padding: 6px 0; }
+.course-map small { color: var(--text-secondary); }
+.course-map progress { width: 100%; height: 9px; accent-color: var(--accent); }
+.copy-link-status { color: var(--text-secondary); }
+.copy-link-input { width: 100%; font: inherit; color: var(--text); background: var(--bg); padding: 8px; }
+.recall-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-block: 12px; }
+.recall-form .study-field { flex: 1 1 220px; margin: 0; color: var(--text-secondary); }
+.recall-feedback:not(:empty) { margin-block: 8px 16px; padding: 8px 12px; border-left: 3px solid var(--accent); }
+.practice-summary h3 { margin-top: 12px; }
+.practice-summary ul, .review-schedule ul { padding-left: 20px; }
+.practice-summary li, .review-schedule li { margin-block: 6px; }
+.practice-summary small, .review-schedule small { display: block; color: var(--text-secondary); }
 
 kbd {
   display: inline-block;
@@ -886,6 +924,7 @@ kbd {
     width: 280px;
   }
   .sidebar:not(.open) { visibility: hidden; }
+  .sidebar:not(.open) * { transition: none; }
   .sidebar.open { transform: translateX(0); }
   .sidebar-header { padding-right: 52px; }
   .close-menu { display: flex; position: absolute; top: 16px; right: 12px; }
@@ -907,17 +946,8 @@ kbd {
     margin-bottom: 28px;
   }
 
-  .lesson-body p {
-    font-size: 1rem;
-  }
-
   .lesson-actions {
     flex-wrap: wrap;
-    margin-bottom: 120px;
-  }
-
-  .lesson-content {
-    padding-bottom: 120px;
   }
 
   .landing h1 { font-size: 1.7rem; }
@@ -928,11 +958,51 @@ kbd {
 
 @media (max-width: 480px) {
   .content-scroll {
-    padding: 20px 16px 140px;
+    padding: 20px 16px 40px;
   }
 
   .quiz-card { padding: 20px 16px; }
   .scenario-card { padding: 20px 16px; }
+}
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+:is(button, .btn-nav, summary, .roleplay-toggle, .study-field input, .study-field select) { min-height: 44px; }
+button, .btn-nav { min-width: 44px; }
+summary { align-content: center; }
+.skip-link {
+  position: fixed; top: 8px; left: 8px; z-index: 110;
+  padding: 10px 16px; border-radius: 6px; color: var(--text); background: var(--bg-card);
+  transform: translateY(-150%);
+}
+.skip-link:focus { transform: none; }
+.course-toolbar {
+  position: fixed; inset: auto 0 0 var(--sidebar-w); z-index: 90;
+  display: flex; gap: 4px; align-items: center; justify-content: center;
+  min-height: 56px; background: var(--bg-sidebar); border-top: 1px solid var(--border);
+}
+.course-toolbar .btn-nav { padding-inline: 10px; }
+.ux-dialog {
+  margin: auto; padding: clamp(16px, 4vw, 28px); width: min(36rem, calc(100% - 24px));
+  max-height: min(85dvh, 44rem); overflow: auto; background: var(--bg-card); color: var(--text);
+  border: 1px solid var(--border-light); border-radius: 12px;
+}
+.ux-dialog::backdrop { background: rgba(0,0,0,0.65); }
+.dialog-header { display: flex; gap: 12px; justify-content: space-between; align-items: center; }
+.dialog-header h2 { font-size: 1.25rem; }
+.shortcut-list { display: grid; gap: 12px 16px; grid-template-columns: auto 1fr; margin-top: 16px; }
+.search-results { list-style: none; }
+.search-results button { width: 100%; justify-content: space-between; text-align: left; }
+.search-results .btn-nav { color: var(--text); }
+.search-key { white-space: nowrap; }
+.reading-options { margin-top: 12px; padding: 10px; border: 1px solid var(--border-light); border-radius: 8px; }
+.reading-options [aria-pressed="true"] { background: var(--accent-glow); color: var(--accent); outline: 1px solid var(--accent); }
+@media (max-width: 768px) {
+  .course-toolbar { left: 0; }
+  .content-scroll > small a { min-height: 44px; display: inline-flex; align-items: center; }
+  .sidebar :is(.lesson-btn, .btn-nav) { transition-property: background-color, color, border-color; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 </style>
 <link rel="canonical" href="https://greg-oyan.github.io/tech-fluency/">
@@ -944,6 +1014,8 @@ kbd {
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Technical Fluency for Non-Engineers","description":"Greg Oyan built 43 interactive lessons for people who work with software teams. The lessons cover how applications store data, call APIs and use AI.","about":"https://github.com/greg-oyan/tech-fluency","creator":{"@type":"Person","@id":"https://greg-oyan.github.io/#person","name":"Greg Oyan","url":"https://greg-oyan.github.io/"},"url":"https://greg-oyan.github.io/tech-fluency/"}</script>
 </head>
 <body>
+
+<a class="skip-link" href="#main-content">Skip to main content</a>
 
 <!-- Sidebar -->
 <aside class="sidebar" id="sidebar">
@@ -976,7 +1048,7 @@ kbd {
 </aside>
 
 <!-- Mobile top bar -->
-<div class="topbar" id="topbar">
+<header class="topbar" id="topbar">
   <button class="hamburger" id="hamburger" aria-label="Menu" aria-controls="sidebar" aria-expanded="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
@@ -984,17 +1056,63 @@ kbd {
   </button>
   <div class="topbar-title">Technical Fluency for Non-Engineers</div>
   <div class="topbar-progress" id="topbar-progress">0%</div>
-</div>
+</header>
 
 <div class="overlay" id="overlay"></div>
 
 <!-- Main content -->
-<main class="main">
+<main class="main" id="main-content" tabindex="-1">
   <div class="app-status" role="status"><span id="offline-status" hidden></span><span id="progress-status" hidden></span></div>
   <div class="content-scroll" id="content-scroll">
     <div class="content" id="content"><p>Greg Oyan built 43 interactive lessons for people who work with software teams. The lessons cover how applications store data, call APIs and use AI.</p></div><small style="display:block;font:12px/1.5 system-ui;margin:4px 0">Built by <a href="https://greg-oyan.github.io/" style="color:inherit">Greg Oyan</a></small>
   </div>
 </main>
+
+<nav class="course-toolbar" aria-label="Course controls">
+  <button class="btn-nav" type="button" id="course-home">Course Map</button>
+  <button class="btn-nav" type="button" id="course-search" aria-keyshortcuts="Control+k Meta+k /">Search</button>
+  <button class="btn-nav" type="button" id="reading-settings">Reading</button>
+  <button class="btn-nav" type="button" id="course-shortcuts" aria-keyshortcuts="?">Shortcuts</button>
+</nav>
+
+<dialog class="ux-dialog" id="search-dialog" aria-labelledby="search-heading">
+  <div class="dialog-header"><h2 id="search-heading">Search the course</h2><button class="btn-nav" type="button" data-close-dialog>Close</button></div>
+  <label class="study-field">Search modules, lessons, terms, and actions<input id="search-query" type="search" autocomplete="off" autofocus></label>
+  <p id="search-status" aria-live="polite"></p>
+  <ul class="search-results" id="search-results"></ul>
+</dialog>
+
+<dialog class="ux-dialog" id="shortcuts-dialog" aria-labelledby="shortcuts-heading">
+  <div class="dialog-header"><h2 id="shortcuts-heading">Keyboard shortcuts</h2><button class="btn-nav" type="button" data-close-dialog>Close</button></div>
+  <label class="roleplay-toggle"><input id="single-key-shortcuts" type="checkbox"> Single-key shortcuts</label>
+  <dl class="shortcut-list">
+    <dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd>, <kbd>/</kbd></dt><dd>Search the course</dd>
+    <dt><kbd>?</kbd></dt><dd>Show this shortcut sheet</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Close search, settings, shortcuts, or the mobile menu</dd>
+    <dt><kbd>←</kbd> or <kbd>K</kbd></dt><dd>Previous course item</dd>
+    <dt><kbd>→</kbd> or <kbd>J</kbd></dt><dd>Next course item</dd>
+    <dt><kbd>M</kbd></dt><dd>Toggle lesson completion</dd>
+    <dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Choose an available quiz option</dd>
+  </dl>
+</dialog>
+
+<dialog class="ux-dialog" id="reading-dialog" aria-labelledby="reading-heading">
+  <div class="dialog-header"><h2 id="reading-heading">Reading settings</h2><button class="btn-nav" type="button" data-close-dialog>Close</button></div>
+  <fieldset class="reading-options"><legend>Theme</legend>
+    <button class="btn-nav" type="button" data-theme-choice="system">System</button>
+    <button class="btn-nav" type="button" data-theme-choice="light">Light</button>
+    <button class="btn-nav" type="button" data-theme-choice="dark">Dark</button>
+  </fieldset>
+  <fieldset class="reading-options"><legend>Reading text size</legend>
+    <button class="btn-nav" type="button" data-size-choice="small" aria-label="A- Smaller">A-</button>
+    <button class="btn-nav" type="button" data-size-choice="default" aria-label="A Default">A</button>
+    <button class="btn-nav" type="button" data-size-choice="large" aria-label="A+ Larger">A+</button>
+  </fieldset>
+  <fieldset class="reading-options"><legend>Reading typeface</legend>
+    <button class="btn-nav" type="button" data-font-choice="sans">Sans</button>
+    <button class="btn-nav" type="button" data-font-choice="serif">Serif</button>
+  </fieldset>
+</dialog>
 
 <script>
 // ═══════════════════════════════════════════════════════
@@ -1002,6 +1120,10 @@ kbd {
 // ═══════════════════════════════════════════════════════
 
 const STORAGE_KEY = 'techFluencyV2Progress';
+const LAST_VISITED_KEY = 'techFluencyLastVisited';
+const VISIT_LIMIT = 20;
+const COLLAPSED_MODULES_KEY = 'techFluencyCollapsedModules';
+const QUIZ_ATTEMPTS_KEY = 'techFluencyQuizAttempts';
 const MIGRATION_FLAG = 'techFluencyAgentsV2MigrationDone';
 const PROGRESS_VERSION = 2;
 const PROGRESS_MAPS = { lesson: 'lessons', quiz: 'quizzes', scenario: 'scenarios' };
@@ -1079,11 +1201,19 @@ function loadProgress() {
       const saved = JSON.parse(raw);
       const maps = Object.values(PROGRESS_MAPS);
       if (!isMap(saved)) throw new Error();
-      if (maps.some(key => !isMap(saved[key]))) {
-        showProgressStatus('Saved progress could not be loaded.');
-      }
+      let corrupt = false;
+      const completion = Object.fromEntries(maps.map(key => {
+        if (!isMap(saved[key])) corrupt = true;
+        const entries = Object.entries(isMap(saved[key]) ? saved[key] : {}).filter(([, value]) => {
+          if (typeof value === 'boolean') return true;
+          corrupt = true;
+          return false;
+        });
+        return [key, Object.fromEntries(entries)];
+      }));
+      if (corrupt) showProgressStatus('Saved progress could not be loaded.');
       return {
-        ...Object.fromEntries(maps.map(key => [key, isMap(saved[key]) ? saved[key] : {}])),
+        ...completion,
         ...readStudyProgress(saved),
       };
     }
@@ -1164,8 +1294,56 @@ function showProgressStatus(message) {
   status.hidden = !message;
 }
 
+function loadLocalSetting(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+}
+
+function saveLocalSetting(key, value) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch { /* local preferences and practice are best-effort */ }
+}
+
+function loadRecentVisits() {
+  let saved = loadLocalSetting(LAST_VISITED_KEY);
+  if (saved === null) {
+    saved = loadLocalSetting(STORAGE_KEY)?.lastVisited;
+    if (isMap(saved)) saveLocalSetting(LAST_VISITED_KEY, saved);
+  }
+  return (Array.isArray(saved) ? saved : [saved]).filter(state => isMap(state) &&
+    ['lesson', 'quiz', 'scenario'].includes(state.view) && ['string', 'number'].includes(typeof state.id)).slice(0, VISIT_LIMIT);
+}
+
+function rememberVisit(state) {
+  recentVisits = [{ view: state.view, id: state.id }, ...recentVisits.filter(visit =>
+    visit.view !== state.view || String(visit.id) !== String(state.id))].slice(0, VISIT_LIMIT);
+  saveLocalSetting(LAST_VISITED_KEY, recentVisits);
+}
+
+function loadQuizAttempts() {
+  const saved = loadLocalSetting(QUIZ_ATTEMPTS_KEY);
+  if (!isMap(saved)) return new Map();
+  return new Map(Object.entries(saved).filter(([key, attempt]) => isReviewKey(key) &&
+    isMap(attempt) && typeof attempt.draft === 'string' && attempt.draft.length <= 500 &&
+    (attempt.awaitingSelfCheck === undefined || typeof attempt.awaitingSelfCheck === 'boolean') &&
+    (attempt.answer === undefined || (isMap(attempt.answer) && typeof attempt.answer.correct === 'boolean' &&
+      (attempt.answer.selfAssessed === undefined || typeof attempt.answer.selfAssessed === 'boolean') &&
+      (attempt.answer.option === null || (Number.isSafeInteger(attempt.answer.option) && attempt.answer.option >= 0))))));
+}
+
+function saveQuizAttempts() {
+  saveLocalSetting(QUIZ_ATTEMPTS_KEY, quizAttempts.size ? Object.fromEntries(quizAttempts) : null);
+}
+
 let progress = loadProgress();
+let recentVisits = loadRecentVisits();
 let currentView = null;
+const savedCollapsedModules = loadLocalSetting(COLLAPSED_MODULES_KEY);
+const collapsedModules = new Set(Array.isArray(savedCollapsedModules) ? savedCollapsedModules.filter(Number.isSafeInteger) : []);
+const quizAttempts = loadQuizAttempts();
+const reviewDrafts = new Map();
+let reviewFeedback = null;
 let cohortReport = null;
 let cohortRevision = 0;
 let roleplayReply = '';
@@ -1195,6 +1373,10 @@ async function loadCurriculum(focusHeading = false) {
     if (!Array.isArray(curriculum) || curriculum.length === 0) throw new Error('Missing modules');
     flatItems = curriculum.flatMap(getModuleItems);
     modules = curriculum;
+    for (const [key, { answer }] of quizAttempts) {
+      const found = findReviewQuestion(key);
+      if (!found || answer?.option >= found.question.options.length) quizAttempts.delete(key);
+    }
     progress.reviewQueue = Object.fromEntries(Object.entries(progress.reviewQueue).filter(([key]) => findReviewQuestion(key)));
     if (progress.placement && !progress.placement.recommendedSkipModules.every(id => modules.some(m => m.id === id))) {
       progress.placement = null;
@@ -1205,7 +1387,10 @@ async function loadCurriculum(focusHeading = false) {
   }
   exportProgressButton.disabled = false;
   importProgressButton.disabled = false;
-  navigateTo({ type: 'landing' }, focusHeading);
+  const storedView = history.state?.view ? viewFromState(history.state) : null;
+  const initialView = storedView && location.hash === viewHash(storedView) ? storedView : viewFromHash();
+  navigateTo(initialView, focusHeading, 'replace');
+  if (searchDialog.open) paintSearch();
 }
 
 function fetchLesson(module, lesson) {
@@ -1231,10 +1416,9 @@ function getItemKey(item) {
 }
 
 function isItemComplete(item) {
-  const key = getItemKey(item);
-  if (item.type === 'lesson') return !!progress.lessons[item.lessonId];
-  if (item.type === 'quiz') return !!progress.quizzes[item.moduleId];
-  if (item.type === 'scenario') return !!progress.scenarios[item.moduleId];
+  if (item.type === 'lesson') return progress.lessons[item.lessonId] === true;
+  if (item.type === 'quiz') return progress.quizzes[item.moduleId] === true;
+  if (item.type === 'scenario') return progress.scenarios[item.moduleId] === true;
   return false;
 }
 
@@ -1338,11 +1522,17 @@ async function importProgress(file) {
   }
   if (currentView.type === 'simulation') currentView = { type: 'simulation' };
   progress = { ...data.progress, ...readStudyProgress(data.progress) };
+  quizAttempts.clear();
+  saveQuizAttempts();
+  reviewDrafts.clear();
+  reviewFeedback = null;
   if (currentView.recommended && (!progress.placement ||
       progress.placement.recommendedSkipModules.includes(currentView.moduleId))) {
     currentView = { ...currentView, recommended: false };
   }
   const saved = saveProgress(progress, { markMigrated: true });
+  recentVisits = [];
+  saveLocalSetting(LAST_VISITED_KEY, null);
   renderSidebar();
   renderContent();
   showProgressFileStatus(saved ? 'Progress imported.' : 'Progress imported for this visit only; it could not be saved.', !saved);
@@ -1382,9 +1572,7 @@ function renderSidebar() {
   const due = dueReviews().length;
   const skip = progress.placement?.recommendedSkipModules ?? [];
   document.getElementById('study-nav').innerHTML = `
-      ${[['placement', 'Placement Check'], ['review', 'Review Missed Ideas'], ['simulation', 'Project Simulation'],
-        ['artifacts', 'Real Artifacts'], ['team', 'Team Edition'], ['roleplay', 'AI Role-Play (Optional)'],
-        ['completion', 'Completion Record']]
+      ${studyViews
         .map(([type, label]) => `<button class="lesson-btn" onclick="navigateTo({type:'${type}'})"
           ${currentView?.type === type ? 'aria-current="page"' : ''}>${label}
           ${type === 'review' ? `<span class="study-pill">${due} due</span>` : ''}</button>`).join('')}
@@ -1396,12 +1584,13 @@ function renderSidebar() {
     const isDone = mp.done === mp.total;
     const circumference = 2 * Math.PI * 7;
     const offset = circumference * (1 - pct);
+    const collapsed = collapsedModules.has(m.id);
 
     const group = document.createElement('div');
     group.className = 'module-group';
 
     group.innerHTML = `
-      <button class="module-header" data-module="${m.id}" aria-expanded="true" aria-controls="module-lessons-${m.id}">
+      <button class="module-header" data-module="${m.id}" aria-expanded="${!collapsed}" aria-controls="module-lessons-${m.id}">
         <svg class="module-progress-ring ${isDone ? 'done' : ''}" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
           <circle class="track" cx="10" cy="10" r="7"/>
           <circle class="fill" cx="10" cy="10" r="7"
@@ -1413,7 +1602,7 @@ function renderSidebar() {
         <span class="module-badge ${isDone ? 'show' : ''}" aria-hidden="true">&#9733;</span>
         <span class="module-time">~${m.time}</span>
       </button>
-      <div class="module-lessons" data-module-lessons="${m.id}" id="module-lessons-${m.id}"></div>
+      <div class="module-lessons${collapsed ? ' collapsed' : ''}" data-module-lessons="${m.id}" id="module-lessons-${m.id}" ${collapsed ? 'hidden' : ''}></div>
     `;
 
     const lessonsContainer = group.querySelector('.module-lessons');
@@ -1464,6 +1653,9 @@ function renderSidebar() {
     const header = group.querySelector('.module-header');
     header.addEventListener('click', () => {
       const collapsed = lessonsContainer.classList.toggle('collapsed');
+      if (collapsed) collapsedModules.add(m.id);
+      else collapsedModules.delete(m.id);
+      saveLocalSetting(COLLAPSED_MODULES_KEY, [...collapsedModules]);
       lessonsContainer.hidden = collapsed;
       header.setAttribute('aria-expanded', String(!collapsed));
     });
@@ -1491,8 +1683,54 @@ function updateProgressBar() {
 // CONTENT RENDERING
 // ═══════════════════════════════════════════════════════
 
-function navigateTo(view, focusHeading = true) {
+function viewState(item) {
+  return {
+    view: item.type === 'landing' ? 'home' : item.type,
+    id: item.lessonId ?? item.moduleId ?? null,
+    ...(item.recommended ? { recommended: true } : {}),
+    ...(item.retake ? { retake: true } : {}),
+  };
+}
+
+function itemFromState(state) {
+  if (!state || !['lesson', 'quiz', 'scenario'].includes(state.view) || !['string', 'number'].includes(typeof state.id)) return null;
+  return flatItems.find(item => item.type === state.view && String(item.lessonId ?? item.moduleId) === String(state.id)) ?? null;
+}
+
+function viewFromState(state) {
+  const item = itemFromState(state);
+  if (item) {
+    const skip = progress.placement?.recommendedSkipModules;
+    return state.recommended === true && skip && !skip.includes(item.moduleId) ? { ...item, recommended: true } : item;
+  }
+  if (state?.id == null && studyViews.some(([type]) => type === state?.view)) {
+    return state.view === 'placement' && state.retake === true ? { type: 'placement', retake: true } : { type: state.view };
+  }
+  return { type: 'landing' };
+}
+
+function viewFromHash(hash = location.hash) {
+  const [view, id = null, ...rest] = hash.slice(1).split('/');
+  return viewFromState(rest.length ? null : { view, id });
+}
+
+function viewHash(item) {
+  const { view, id } = viewState(item);
+  return id === null ? '' : `#${view}/${id}`;
+}
+
+function navigateTo(view, focusHeading = true, historyMode = 'push') {
+  const previous = currentView ? viewState(currentView) : null;
   currentView = view;
+  const state = viewState(view);
+  const url = location.pathname + location.search + viewHash(view);
+  if (historyMode === 'replace') history.replaceState(state, '', url);
+  else if (historyMode === 'push' && (previous?.view !== state.view || previous.id !== state.id ||
+      previous.recommended !== state.recommended || previous.retake !== state.retake)) {
+    history.pushState(state, '', url);
+  }
+
+  if (state.id !== null) rememberVisit(state);
   renderSidebar();
 
   // Close mobile sidebar
@@ -1501,6 +1739,35 @@ function navigateTo(view, focusHeading = true) {
   // Scroll to top
   document.getElementById('content-scroll').scrollTop = 0;
   renderContent(focusHeading);
+}
+
+window.addEventListener('popstate', event => {
+  if (modules.length) navigateTo(event.state?.view ? viewFromState(event.state) : viewFromHash(), true, 'none');
+});
+
+async function copyViewLink(button, view) {
+  const url = new URL(location.href);
+  url.hash = viewHash(view);
+  const status = button.closest('.lesson-content').querySelector('.copy-link-status');
+  try {
+    await navigator.clipboard.writeText(url.href);
+    status.textContent = 'Link copied.';
+  } catch {
+    const input = document.createElement('input');
+    input.className = 'copy-link-input';
+    input.setAttribute('aria-label', 'Copy this link');
+    input.readOnly = true;
+    input.value = url.href;
+    status.replaceChildren('Could not copy automatically. Copy this link manually:', input);
+    input.focus();
+    input.select();
+  }
+}
+
+function wireCopyLink(el) {
+  const button = el.querySelector('[data-copy-link]');
+  const view = currentView;
+  button.onclick = () => copyViewLink(button, view);
 }
 
 function focusContentHeading(el) {
@@ -1590,12 +1857,6 @@ function renderContent(focusHeading = false) {
     renderPlacement(el);
   }
   if (focusHeading) focusContentHeading(el);
-
-  // Animate in
-  requestAnimationFrame(() => {
-    const lc = el.querySelector('.lesson-content');
-    if (lc) requestAnimationFrame(() => lc.classList.add('visible'));
-  });
 }
 
 function renderLanding(el) {
@@ -1607,7 +1868,7 @@ function renderLanding(el) {
       <h1>Technical Fluency for Non-Engineers</h1>
       <p>The complete guide to understanding software, infrastructure, data, AI, and how to work effectively with technical teams. No coding required.</p>
       <button class="btn-nav primary" onclick="startOrResume()">
-        ${done > 0 ? 'Resume where you left off' : 'Start learning'} →
+        ${recentVisits.some(itemFromState) || done > 0 ? 'Resume where you left off' : 'Start learning'} →
       </button>
       <div class="study-links">
         <button class="btn-nav" onclick="navigateTo({type:'placement'})">Placement Check</button>
@@ -1622,8 +1883,24 @@ function renderLanding(el) {
         <span><strong>43</strong> Lessons</span>
         <span><strong>&#10003;</strong> Interactive Quizzes & Scenarios</span>
       </div>
+      <section class="course-map" aria-labelledby="course-map-title">
+        <h2 id="course-map-title">Course Map</h2>
+        <ul>${modules.map(mod => {
+          const { done, total } = getModuleProgress(mod);
+          const items = getModuleItems(mod);
+          const target = items.find(item => !isItemComplete(item)) ?? items[0];
+          return `<li><a class="btn-nav" href="${viewHash(target)}" data-course-jump="${mod.id}">${mod.id}. ${escapeText(mod.title)}</a>
+            <progress value="${done}" max="${total}" aria-label="Module ${mod.id} progress"></progress>
+            <small>${done} / ${total} complete</small></li>`;
+        }).join('')}</ul>
+      </section>
     </div>
   `;
+  el.querySelectorAll('[data-course-jump]').forEach(link => link.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigateTo(viewFromHash(link.hash));
+  }));
 }
 
 function renderLesson(el, mod, lesson) {
@@ -1648,8 +1925,12 @@ function renderLesson(el, mod, lesson) {
           ${renderNextButton(next)}
         </div>
       </div>
+      <button type="button" class="btn-nav" data-copy-link>Copy link</button>
+      <p class="copy-link-status" aria-live="polite"></p>
+      ${mod.quiz ? `<section class="study-panel practice-summary">${practiceSummary(mod, 'End-of-Lesson Summary', true)}</section>` : ''}
     </div>
   `;
+  wireCopyLink(el);
 }
 
 function renderQuiz(el) {
@@ -1658,13 +1939,15 @@ function renderQuiz(el) {
   const isDone = !!progress.quizzes[mod.id];
   const { prev, next } = getNeighbors();
 
-  let questionsHtml = quiz.questions.map((q, qi) => {
+  const questionsHtml = quiz.questions.map((q, qi) => {
     const optHtml = q.options.map((opt, oi) => `
       <button class="quiz-option" data-q="${qi}" data-o="${oi}">${opt}</button>
     `).join('');
     return `
       <div class="quiz-question" data-qi="${qi}">
         <p><strong>Q${qi + 1}:</strong> ${q.q}</p>
+        ${recallForm()}
+        <div class="recall-feedback" aria-live="polite"></div>
         <div class="quiz-options">${optHtml}</div>
         <div class="quiz-explanation" data-qe="${qi}">${q.explanation}</div>
       </div>
@@ -1677,7 +1960,7 @@ function renderQuiz(el) {
       <h1 class="lesson-title">Quiz</h1>
       ${renderModuleHistory(mod)}
       <div class="quiz-card">
-        <h3>Test your understanding</h3>
+        <h2>Test your understanding</h2>
         ${questionsHtml}
       </div>
       <div class="lesson-actions">
@@ -1692,48 +1975,155 @@ function renderQuiz(el) {
           ${renderNextButton(next)}
         </div>
       </div>
+      <button type="button" class="btn-nav" data-copy-link>Copy link</button>
+      <p class="copy-link-status" aria-live="polite"></p>
+      <section class="study-panel practice-summary"></section>
     </div>
   `;
-
-  // Wire up quiz option clicks
-  const answeredQs = new Set();
-  el.querySelectorAll('.quiz-option').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const qi = parseInt(btn.dataset.q);
-      if (answeredQs.has(qi)) return;
-      answeredQs.add(qi);
-
-      const correct = quiz.questions[qi].correct;
-      const oi = parseInt(btn.dataset.o);
-      if (oi !== correct) {
-        recordMiss(`${mod.id}:${qi}`);
+  wireCopyLink(el);
+  const summary = el.querySelector('.practice-summary');
+  const updateSummary = () => { summary.innerHTML = practiceSummary(mod, 'End-of-Quiz Summary'); };
+  const cards = [...el.querySelectorAll('.quiz-question')];
+  cards.forEach((card, qi) => {
+    const key = `${mod.id}:${qi}`;
+    const question = quiz.questions[qi];
+    const attempt = quizAttempts.get(key) ?? { draft: '' };
+    const persistAttempt = () => {
+      quizAttempts.set(key, attempt);
+      saveQuizAttempts();
+    };
+    const options = [...card.querySelectorAll('.quiz-option')];
+    const feedback = card.querySelector('.recall-feedback');
+    const paintAnswer = () => {
+      const { answer } = attempt;
+      card.dataset.answered = '';
+      options.forEach((option, index) => {
+        option.classList.toggle('correct', index === question.correct);
+        option.classList.toggle('incorrect', index === answer.option && !answer.correct);
+        option.classList.toggle('revealed', index !== answer.option);
+        option.setAttribute('aria-disabled', 'true');
+      });
+      card.querySelector('.quiz-explanation').classList.add('show');
+      lockRecall(card);
+      feedback.textContent = `${answerMessage(answer, question)} ${!answer.correct || progress.reviewQueue[key] ? reviewReturn(key) : ''}`.trim();
+    };
+    const respond = answer => {
+      if (attempt.answer) return;
+      attempt.answer = answer;
+      persistAttempt();
+      if (!answer.correct) {
+        recordMiss(key);
         saveProgress(progress);
         renderSidebar();
       }
-      const allOpts = el.querySelectorAll(`.quiz-option[data-q="${qi}"]`);
-
-      allOpts.forEach((o, i) => {
-        if (i === oi && i === correct) {
-          o.classList.add('correct');
-        } else if (i === oi) {
-          o.classList.add('incorrect');
-        } else {
-          o.classList.add('revealed');
-          if (i === correct) o.classList.add('correct');
-        }
-      });
-
-      el.querySelector(`.quiz-explanation[data-qe="${qi}"]`).classList.add('show');
-
-      // Check if all answered
-      if (answeredQs.size === quiz.questions.length) {
-        const btn2 = document.getElementById('quiz-complete-btn');
-        if (btn2 && !progress.quizzes[mod.id]) {
-          markQuizComplete(mod.id);
-        }
-      }
-    });
+      paintAnswer();
+      updateSummary();
+      if (cards.every(item => item.hasAttribute('data-answered')) && !progress.quizzes[mod.id]) markQuizComplete(mod.id);
+    };
+    wireRecall(card, question, attempt, feedback, respond, persistAttempt);
+    options.forEach((option, index) => { option.onclick = () => respond({ option: index, correct: index === question.correct }); });
+    if (attempt.answer) paintAnswer();
   });
+  updateSummary();
+}
+
+function recallForm() {
+  return `<form class="recall-form">
+    <label class="study-field">Type your answer (Active Recall)<input type="text" name="recall" autocomplete="off" maxlength="500"></label>
+    <button class="btn-nav" type="submit">Check answer</button>
+  </form>
+  <div class="recall-self-check" hidden>
+    <button class="btn-nav" type="button" data-recall-correct>I got it</button>
+    <button class="btn-nav" type="button" data-recall-review>Review again</button>
+  </div>`;
+}
+
+function normalizeRecall(value) {
+  return value.normalize('NFKC').toLowerCase().replace(/['’]/g, '').replace(/[\p{P}\s]+/gu, ' ').trim();
+}
+
+function wireRecall(card, question, attempt, feedback, respond, onChange = () => {}) {
+  const form = card.querySelector('.recall-form');
+  const input = form.elements.recall;
+  const selfCheck = card.querySelector('.recall-self-check');
+  const gotIt = selfCheck.querySelector('[data-recall-correct]');
+  const expected = question.options[question.correct];
+  const showSelfCheck = () => {
+    lockRecall(card);
+    card.querySelectorAll('.quiz-option').forEach(option => { option.disabled = true; });
+    selfCheck.hidden = false;
+    feedback.replaceChildren(...['Compare your answer with the course answer. Did you recall the same idea?',
+      `Your answer: ${attempt.draft}`, `Course answer: ${expected}`].map(text => {
+      const line = document.createElement('div');
+      line.textContent = text;
+      return line;
+    }));
+  };
+  const selfAssess = correct => {
+    respond({ option: null, correct, selfAssessed: true });
+    if (input.isConnected && card.closest('.quiz-card')) input.focus();
+  };
+  gotIt.onclick = () => selfAssess(true);
+  selfCheck.querySelector('[data-recall-review]').onclick = () => selfAssess(false);
+  input.value = attempt.draft;
+  if (attempt.awaitingSelfCheck && !attempt.answer) showSelfCheck();
+  input.addEventListener('input', () => {
+    attempt.draft = input.value;
+    onChange();
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (attempt.answer || attempt.awaitingSelfCheck) return;
+    const normalized = normalizeRecall(input.value);
+    if (!normalized) {
+      feedback.textContent = 'Type an answer or choose one of the options.';
+      input.focus();
+      return;
+    }
+    attempt.draft = input.value;
+    if (normalized !== normalizeRecall(expected)) {
+      attempt.awaitingSelfCheck = true;
+      onChange();
+      showSelfCheck();
+      gotIt.focus();
+      return;
+    }
+    respond({ option: null, correct: true });
+    if (input.isConnected && card.closest('.quiz-card')) input.focus();
+  });
+}
+
+function lockRecall(card) {
+  const form = card.querySelector('.recall-form');
+  form.elements.recall.readOnly = true;
+  form.querySelector('button').disabled = true;
+  card.querySelector('.recall-self-check').hidden = true;
+}
+
+function answerMessage(answer, question) {
+  if (answer.correct) return 'Correct.';
+  if (answer.selfAssessed) return 'Marked for review.';
+  return `Not quite. Course answer: ${question.options[question.correct]}`;
+}
+
+function practiceSummary(mod, title, lesson = false) {
+  const correct = [], needsReview = [];
+  mod.quiz.questions.forEach((question, index) => {
+    const key = `${mod.id}:${index}`;
+    const answer = quizAttempts.get(key)?.answer;
+    if (progress.reviewQueue[key]) needsReview.push([key, question.q]);
+    else if (answer?.correct) correct.push(question.q);
+  });
+  return `<h2>${title}</h2>
+    ${lesson ? '<p class="study-intro">Practice results from this module’s quiz.</p>' : ''}
+    <h3>Strong items</h3>
+    ${correct.length ? `<ul>${correct.map(q => `<li>${escapeText(q)}</li>`).join('')}</ul>` : '<p>No strong items recorded yet.</p>'}
+    <h3>Items to review</h3>
+    ${needsReview.length ? `<ul>${needsReview.map(([key, q]) => `<li>${escapeText(q)}<small>${reviewReturn(key)}</small></li>`).join('')}</ul>` : '<p>No items to review.</p>'}
+    <div class="study-links">${needsReview.some(([key]) => progress.reviewQueue[key]) ?
+      '<button class="btn-nav primary" type="button" onclick="navigateTo({type:\'review\'})">Open review queue</button>' :
+      lesson ? `<button class="btn-nav" type="button" onclick="navigateTo({type:'quiz',moduleId:${mod.id}})">Open module quiz</button>` :
+      '<button class="btn-nav" type="button" onclick="navigateTo({type:\'landing\'})">Return to course map</button>'}</div>`;
 }
 
 function renderScenario(el) {
@@ -1751,7 +2141,7 @@ function renderScenario(el) {
       <div class="lesson-module-label">Module ${mod.id}: ${mod.title}</div>
       <h1 class="lesson-title">Scenario Exercise</h1>
       <div class="scenario-card">
-        <h3>Workplace Scenario</h3>
+        <h2>Workplace Scenario</h2>
         <div class="scenario-situation">${scenario.situation}</div>
         <div class="scenario-prompt">${scenario.prompt}</div>
         <div class="scenario-options">${optsHtml}</div>
@@ -1918,9 +2308,32 @@ function recordMiss(key) {
   progress.reviewQueue[key] = { missedCount, correctStreak: 0, nextReviewAt: now, lastMissedAt: now };
 }
 
+function reviewReturn(key) {
+  const entry = progress.reviewQueue[key];
+  if (!entry) return 'Cleared from review queue';
+  const now = Date.now();
+  if (entry.nextReviewAt <= now) return 'Due now';
+  const date = formatStudyDate(entry.nextReviewAt);
+  return date === formatStudyDate(now + DAY) ? `Returns tomorrow (${date}, UTC)` : `Returns ${date} (UTC)`;
+}
+
+function reviewSchedule() {
+  const queue = Object.entries(progress.reviewQueue).sort(([, first], [, second]) => first.nextReviewAt - second.nextReviewAt);
+  return `<h2>Review schedule</h2>${queue.length ? `<ul>${queue.map(([key]) => {
+    const { mod, question } = findReviewQuestion(key);
+    return `<li>Module ${mod.id} · ${escapeText(question.q)}<small>${reviewReturn(key)}</small></li>`;
+  }).join('')}</ul>` : '<p>Nothing is scheduled.</p>'}`;
+}
+
+function clearReviewFeedback() {
+  if (reviewFeedback) reviewDrafts.delete(reviewFeedback.key);
+  reviewFeedback = null;
+}
+
 function renderReview(el) {
   const due = dueReviews();
-  const active = due.find(([key]) => key !== currentView.defer) ?? due[0];
+  if (reviewFeedback && due.some(([key, entry]) => key === reviewFeedback.key && entry.correctStreak === 1)) clearReviewFeedback();
+  const active = reviewFeedback ? [reviewFeedback.key] : due.find(([key]) => key !== currentView.defer) ?? due[0];
   const upcoming = Object.values(progress.reviewQueue).reduce((earliest, entry) =>
     Math.min(earliest, entry.nextReviewAt), Infinity);
   el.innerHTML = `<div class="lesson-content">
@@ -1932,7 +2345,9 @@ function renderReview(el) {
       <h2>${Number.isFinite(upcoming) ? 'All caught up for now' : 'No missed ideas to review'}</h2>
       <p>${Number.isFinite(upcoming) ? `Next review: ${formatStudyDate(upcoming)} (UTC).` :
         'When you miss a question in a module quiz, it will show up here.'}</p>
+      <button class="btn-nav" type="button" onclick="navigateTo({type:'landing'})">Return to course map</button>
     </div>`}
+    <section class="study-panel review-schedule">${reviewSchedule()}</section>
   </div>`;
   if (!active) return;
   const [key, entry] = active;
@@ -1940,14 +2355,32 @@ function renderReview(el) {
   const card = el.querySelector('#review-card');
   card.innerHTML = `<p class="lesson-module-label">Module ${mod.id} · ${escapeText(mod.title)}</p>
     <h2>${escapeText(question.q)}</h2>
+    ${recallForm()}
     <div class="quiz-options">${question.options.map(option =>
       `<button class="quiz-option" type="button">${escapeText(option)}</button>`).join('')}</div>
-    <div role="status" class="study-intro review-feedback"></div>
+    <div role="status" aria-live="polite" class="study-intro review-feedback"></div>
     <button class="btn-nav primary" id="continue-review" type="button" hidden></button>`;
   const options = [...card.querySelectorAll('.quiz-option')];
   const next = card.querySelector('#continue-review');
-  options.forEach((option, index) => option.addEventListener('click', () => {
-    const correct = index === question.correct;
+  const feedback = card.querySelector('[role="status"]');
+  const attempt = reviewDrafts.get(key) ?? { draft: '' };
+  reviewDrafts.set(key, attempt);
+  const paintFeedback = () => {
+    const { option, correct } = attempt.answer;
+    options.forEach((button, index) => {
+      button.disabled = true;
+      button.classList.toggle('correct', index === question.correct);
+      button.classList.toggle('incorrect', index === option && !correct);
+    });
+    lockRecall(card);
+    feedback.textContent = `${reviewFeedback.message} ${reviewReturn(key)}. ${question.explanation}`;
+    next.hidden = false;
+    next.textContent = reviewFeedback.nextLabel;
+  };
+  const respond = answer => {
+    if (attempt.answer) return;
+    attempt.answer = answer;
+    const { correct } = answer;
     const mastered = correct && entry.correctStreak === 1;
     if (mastered) delete progress.reviewQueue[key];
     else if (correct) progress.reviewQueue[key] = { ...entry, correctStreak: 1, nextReviewAt: Date.now() + DAY };
@@ -1956,16 +2389,21 @@ function renderReview(el) {
     saveProgress(progress);
     renderSidebar();
     el.querySelector('#review-due').textContent = `${dueReviews().length} due`;
-    options.forEach(button => { button.disabled = true; });
-    option.classList.add(correct ? 'correct' : 'incorrect');
-    options[question.correct].classList.add('correct');
-    card.querySelector('[role="status"]').textContent = `${mastered ? 'Correct. Idea cleared.' :
-      correct ? 'Correct. Review again in one day.' : 'Not quite. This idea is still due.'} ${question.explanation}`;
-    next.hidden = false;
-    next.textContent = correct ? 'Continue' : due.length > 1 ? 'Next idea' : 'Try again';
+    el.querySelector('.review-schedule').innerHTML = reviewSchedule();
+    reviewFeedback = { key,
+      message: mastered ? 'Correct. Idea cleared.' : correct ? 'Correct. Review again in one day.' :
+        answer.option === null ? `${answerMessage(answer, question)} This idea is still due.` : 'Not quite. This idea is still due.',
+      nextLabel: correct ? 'Continue' : due.length > 1 ? 'Next idea' : 'Try again' };
+    paintFeedback();
     next.focus();
-    next.onclick = () => navigateTo({ type: 'review', defer: key });
-  }));
+  };
+  next.onclick = () => {
+    clearReviewFeedback();
+    navigateTo({ type: 'review', defer: key });
+  };
+  wireRecall(card, question, attempt, feedback, respond);
+  options.forEach((option, index) => option.addEventListener('click', () => respond({ option: index, correct: index === question.correct })));
+  if (attempt.answer) paintFeedback();
 }
 
 function renderCompletion(el) {
@@ -2642,12 +3080,12 @@ function markScenarioComplete(moduleId) {
   }
 }
 
-function findFirstIncomplete() {
-  return flatItems.find(i => !isItemComplete(i)) || null;
+function findFirstIncomplete(excludedKey) {
+  return flatItems.find(item => !isItemComplete(item) && getItemKey(item) !== excludedKey) || null;
 }
 
 function startOrResume() {
-  const item = findFirstIncomplete();
+  const item = recentVisits.map(itemFromState).find(visit => visit && !isItemComplete(visit)) ?? findFirstIncomplete();
   if (item) {
     navigateTo(item);
   } else {
@@ -2656,12 +3094,8 @@ function startOrResume() {
 }
 
 function checkCompletion() {
-  const { done, total } = getTotalProgress();
-  if (done === total) {
-    navigateTo({ type: 'completion' });
-  } else {
-    startOrResume();
-  }
+  const remaining = findFirstIncomplete(getItemKey(currentView));
+  navigateTo(remaining ?? { type: 'completion' });
 }
 
 // ═══════════════════════════════════════════════════════
@@ -2676,10 +3110,13 @@ const mobileViewport = matchMedia('(max-width: 768px)');
 
 function setMobileMenu(open, restoreFocus = false) {
   sidebar.classList.toggle('open', open);
+  sidebar.inert = mobileViewport.matches && !open;
   overlay.classList.toggle('show', open);
   hamburger.setAttribute('aria-expanded', String(open));
   document.querySelector('main').inert = open;
   document.getElementById('topbar').inert = open;
+  document.querySelector('.skip-link').inert = open;
+  document.querySelector('.course-toolbar').inert = open;
   if (open) closeMenu.focus();
   if (restoreFocus) hamburger.focus();
 }
@@ -2699,16 +3136,224 @@ function updateOfflineStatus() {
 window.addEventListener('online', updateOfflineStatus);
 window.addEventListener('offline', updateOfflineStatus);
 
-// Keyboard nav
+const readingKey = 'techFluencyReadingPreferences';
+const preferredScheme = matchMedia('(prefers-color-scheme: dark)');
+const readingControls = {
+  theme: ['system', 'light', 'dark'],
+  size: ['default', 'small', 'large'],
+  font: ['sans', 'serif'],
+};
+let readingPreferences;
+try { readingPreferences = JSON.parse(localStorage.getItem(readingKey)); } catch { /* use defaults */ }
+readingPreferences = Object.fromEntries(Object.entries(readingControls).map(([name, choices]) =>
+  [name, choices.includes(readingPreferences?.[name]) ? readingPreferences[name] : choices[0]]));
+
+function applyReadingPreferences() {
+  const { theme, size, font } = readingPreferences;
+  document.documentElement.dataset.theme = theme === 'system' ? preferredScheme.matches ? 'dark' : 'light' : theme;
+  document.documentElement.dataset.readingSize = size;
+  document.documentElement.dataset.readingFont = font;
+  Object.keys(readingControls).forEach(name => {
+    document.querySelectorAll(`[data-${name}-choice]`).forEach(button => {
+      button.setAttribute('aria-pressed', String(button.getAttribute(`data-${name}-choice`) === readingPreferences[name]));
+    });
+  });
+}
+
+Object.keys(readingControls).forEach(name => {
+  document.querySelectorAll(`[data-${name}-choice]`).forEach(button => {
+    button.onclick = () => {
+      readingPreferences[name] = button.getAttribute(`data-${name}-choice`);
+      applyReadingPreferences();
+      try { localStorage.setItem(readingKey, JSON.stringify(readingPreferences)); } catch { /* for this visit only */ }
+    };
+  });
+});
+preferredScheme.addEventListener('change', applyReadingPreferences);
+applyReadingPreferences();
+
+const searchDialog = document.getElementById('search-dialog');
+const searchQuery = document.getElementById('search-query');
+const searchResults = document.getElementById('search-results');
+const shortcutsToggle = document.getElementById('single-key-shortcuts');
+const shortcutsKey = 'techFluencySingleKeyShortcuts';
+shortcutsToggle.checked = loadLocalSetting(shortcutsKey) !== false;
+shortcutsToggle.onchange = () => saveLocalSetting(shortcutsKey, shortcutsToggle.checked);
+const searchShortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K / /' : 'Ctrl K / /';
+const studyViews = [['placement', 'Placement Check'], ['review', 'Review Missed Ideas'], ['simulation', 'Project Simulation'],
+  ['artifacts', 'Real Artifacts'], ['team', 'Team Edition'], ['roleplay', 'AI Role-Play (Optional)'],
+  ['completion', 'Completion Record']];
+
+function openDialog(id) {
+  const dialog = document.getElementById(id);
+  if (dialog.open) return;
+  document.querySelector('dialog[open]')?.close();
+  if (dialog === searchDialog) {
+    searchQuery.value = '';
+    paintSearch();
+  }
+  dialog.showModal();
+}
+
+function searchEntries() {
+  if (!modules.length) return [];
+  const entries = [
+    { label: 'Course Map', run: () => navigateTo({ type: 'landing' }) },
+    { label: 'Resume where you left off', run: startOrResume },
+    ...studyViews.map(([type, label]) => ({ label, run: () => navigateTo({ type }) })),
+    { label: 'Reading settings', run: () => openDialog('reading-dialog') },
+    { label: 'Keyboard shortcuts', shortcut: '?', run: () => openDialog('shortcuts-dialog') },
+    { label: 'Search the course', shortcut: searchShortcut, run: () => openDialog('search-dialog') },
+  ];
+  if (currentView) {
+    const { prev, next } = getNeighbors();
+    if (prev) entries.push({ label: 'Previous course item', shortcut: '← / K', run: () => navigateTo(prev) });
+    if (next) entries.push({ label: 'Next course item', shortcut: '→ / J', run: () => navigateTo(next) });
+    if (currentView.type === 'lesson') entries.push({ label: 'Toggle lesson completion', shortcut: 'M',
+      run: () => document.querySelector('#content .btn-complete')?.click() });
+  }
+  for (const mod of modules) {
+    const moduleLabel = `Module ${mod.id}: ${mod.title}`;
+    entries.push({ label: moduleLabel, run: () => navigateTo(getModuleItems(mod)[0]) });
+    for (const item of getModuleItems(mod)) {
+      const lesson = mod.lessons.find(l => l.id === item.lessonId);
+      const label = lesson ? `${lesson.id} ${lesson.title}` : `${moduleLabel} · ${item.type === 'quiz' ? 'Quiz' : 'Scenario'}`;
+      const terms = lesson ? moduleLabel : item.type === 'quiz' ? mod.quiz.questions.map(q => q.q).join(' ') : mod.scenario.prompt;
+      entries.push({ label, terms, run: () => navigateTo(item) });
+    }
+  }
+  return entries;
+}
+
+function searchScore({ label, terms = '' }, query) {
+  label = label.toLowerCase();
+  terms = terms.toLowerCase();
+  let score = 0;
+  for (const token of query.split(/\s+/).filter(Boolean)) {
+    if (label.startsWith(token)) score += 8;
+    else if (label.includes(token)) score += 5;
+    else if (terms.includes(token)) score += 2;
+    else {
+      let index = 0;
+      for (const char of label) if (char === token[index]) index++;
+      if (index !== token.length) return -1;
+      score++;
+    }
+  }
+  return score;
+}
+
+function paintSearch() {
+  const query = searchQuery.value.trim().toLowerCase();
+  const matches = searchEntries().map(entry => ({ ...entry, score: searchScore(entry, query) }))
+    .filter(entry => entry.score >= 0).sort((a, b) => b.score - a.score);
+  const shown = matches.slice(0, 12);
+  document.getElementById('search-status').textContent = !modules.length ? 'Course search is unavailable until the course loads.' :
+    !matches.length ? 'No matches. Try a module title or a shorter term.' :
+      query ? `${shown.length} of ${matches.length} results` : 'Type to search or choose an action.';
+  searchResults.replaceChildren(...shown.map(entry => {
+    const li = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn-nav';
+    button.textContent = entry.label;
+    if (entry.shortcut) {
+      const key = document.createElement('kbd');
+      key.className = 'search-key';
+      key.textContent = entry.shortcut;
+      button.append(key);
+    }
+    button.onclick = () => { searchDialog.close(); entry.run(); };
+    li.append(button);
+    return li;
+  }));
+}
+
+searchQuery.addEventListener('input', paintSearch);
+searchDialog.addEventListener('keydown', e => {
+  const buttons = [...searchResults.querySelectorAll('button')];
+  const index = buttons.indexOf(document.activeElement);
+  if (e.key === 'Enter' && e.target === searchQuery) {
+    e.preventDefault();
+    buttons[0]?.click();
+  } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && (e.target === searchQuery || index >= 0) && buttons.length) {
+    e.preventDefault();
+    const next = e.key === 'ArrowDown' ? buttons[index + 1] ?? searchQuery : buttons[index - 1] ?? searchQuery;
+    next.focus();
+  }
+});
+document.querySelectorAll('[data-close-dialog]').forEach(button => {
+  button.onclick = () => button.closest('dialog').close();
+});
+document.getElementById('course-home').onclick = () => { if (modules.length) navigateTo({ type: 'landing' }); };
+document.getElementById('course-search').onclick = () => openDialog('search-dialog');
+document.getElementById('course-shortcuts').onclick = () => openDialog('shortcuts-dialog');
+document.getElementById('reading-settings').onclick = () => openDialog('reading-dialog');
+document.querySelector('.skip-link').onclick = e => {
+  e.preventDefault();
+  document.querySelector('main').focus();
+};
+
+function wrapOverlayFocus(event, container) {
+  const controls = [...container.querySelectorAll('button, input, select, textarea, a[href], [tabindex]')]
+    .filter(control => control.tabIndex >= 0 && !control.matches(':disabled') &&
+      control.getClientRects().length && getComputedStyle(control).visibility !== 'hidden');
+  const index = controls.indexOf(document.activeElement);
+  const boundary = event.shiftKey ? 0 : controls.length - 1;
+  if (index !== -1 && index !== boundary) return;
+  event.preventDefault();
+  (event.shiftKey ? controls.at(-1) : controls[0])?.focus();
+}
+
 document.addEventListener('keydown', (e) => {
-  if (sidebar.classList.contains('open')) {
-    if (e.key === 'Escape') setMobileMenu(false, true);
+  if (e.defaultPrevented) return;
+  const key = e.key.toLowerCase();
+  const dialog = document.querySelector('dialog[open]');
+  const menuOpen = sidebar.classList.contains('open');
+  const activeOverlay = dialog ?? (menuOpen ? sidebar : null);
+  if (key === 'tab' && activeOverlay) {
+    wrapOverlayFocus(e, activeOverlay);
     return;
   }
-  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && currentView) {
+  if (e.repeat) return;
+  if (dialog && key === 'escape') {
+    e.preventDefault();
+    dialog.close();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && key === 'k') {
+    e.preventDefault();
+    if (dialog) return;
+    if (menuOpen) setMobileMenu(false, true);
+    openDialog('search-dialog');
+    return;
+  }
+  if (dialog) return;
+  if (menuOpen && key === 'escape') {
+    setMobileMenu(false, true);
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+  if (!shortcutsToggle.checked && key.length === 1) return;
+  if (key === '/' || key === '?') {
+    e.preventDefault();
+    if (menuOpen) setMobileMenu(false, true);
+    openDialog(key === '/' ? 'search-dialog' : 'shortcuts-dialog');
+    return;
+  }
+  if (menuOpen || !currentView) return;
+  if (['arrowleft', 'arrowright', 'j', 'k'].includes(key)) {
     const { prev, next } = getNeighbors();
-    const item = e.key === 'ArrowLeft' ? prev : next;
-    if (item) navigateTo(item);
+    const item = key === 'arrowleft' || key === 'k' ? prev : next;
+    if (item) { e.preventDefault(); navigateTo(item); }
+  } else if (key === 'm' && currentView.type === 'lesson') {
+    document.querySelector('#content .btn-complete')?.click();
+  } else if (/^[1-4]$/.test(key) && currentView.type === 'quiz') {
+    const enabled = '.quiz-option:enabled:not([aria-disabled="true"])';
+    const available = `.quiz-question:not([data-answered]):has(${enabled})`;
+    const question = e.target.closest?.(available) ?? document.querySelector(available);
+    const option = question?.querySelectorAll('.quiz-option')[Number(key) - 1];
+    if (option?.matches(enabled)) { e.preventDefault(); option.focus(); option.click(); }
   }
 });
 
@@ -2717,6 +3362,7 @@ document.addEventListener('keydown', (e) => {
 // ═══════════════════════════════════════════════════════
 
 updateOfflineStatus();
+setMobileMenu(false);
 loadCurriculum();
 
 </script>
