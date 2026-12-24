@@ -1,0 +1,1327 @@
+[
+  {
+    "id": 1,
+    "title": "What Software Actually Is",
+    "time": "15 min",
+    "lessons": [
+      {
+        "id": "1.1",
+        "title": "Software is state + logic + interface"
+      },
+      {
+        "id": "1.2",
+        "title": "Frontend vs backend"
+      },
+      {
+        "id": "1.3",
+        "title": "What web apps actually are"
+      },
+      {
+        "id": "1.4",
+        "title": "HTML, CSS, and JavaScript in plain English"
+      }
+    ],
+    "scenario": {
+      "situation": "You're in a meeting with a designer and a developer. The designer shows a mockup of a new dashboard. The developer says \"the data is already available through the API — it's mostly a frontend build.\" The designer asks for some animations on the charts. The developer hesitates and says \"that depends on the library we use.\"",
+      "prompt": "What's actually being discussed here?",
+      "options": [
+        {
+          "text": "The backend needs to be rebuilt to support the new dashboard",
+          "id": "a"
+        },
+        {
+          "text": "The data (backend) already exists; the work is in building the visual interface (frontend) with HTML/CSS/JS, and the animation complexity depends on which JavaScript framework or library they choose",
+          "id": "b",
+          "correct": true
+        },
+        {
+          "text": "The designer is asking for something impossible",
+          "id": "c"
+        },
+        {
+          "text": "They need to hire a specialist for animations",
+          "id": "d"
+        }
+      ],
+      "explanation": "The developer is saying the backend work is done — the API already provides the data. The remaining work is frontend: building the visual layout (HTML/CSS) and making it interactive (JavaScript). The hesitation about animations is because different JavaScript charting libraries have different animation capabilities. This is a classic frontend scoping conversation."
+    },
+    "quiz": {
+      "questions": [
+        {
+          "q": "A user reports that the app shows the wrong account balance. Where does the investigation most likely start?",
+          "options": [
+            "The CSS styling of the balance display",
+            "The backend logic or database where the balance is calculated and stored",
+            "The user's browser settings",
+            "The frontend animation code"
+          ],
+          "correct": 1,
+          "explanation": "A wrong balance is a data/logic issue, not a display issue. The investigation starts at the backend — the database (state) and the calculation logic. If the correct number is in the database but shows wrong on screen, then it's a frontend issue, but you start with the source of truth."
+        },
+        {
+          "q": "What's the relationship between HTML, CSS, and JavaScript?",
+          "options": [
+            "They're three different programming languages that do the same thing",
+            "HTML is structure, CSS is styling, JavaScript is behavior — they work together to create web pages",
+            "You only need JavaScript; HTML and CSS are outdated",
+            "HTML runs on the server, CSS and JavaScript run in the browser"
+          ],
+          "correct": 1,
+          "explanation": "HTML provides structure (what's on the page), CSS provides styling (how it looks), and JavaScript provides behavior (what happens when you interact). All three run in the browser and work together."
+        },
+        {
+          "q": "What does a cart keep when it remembers the items you added?",
+          "options": [
+            "A style rule",
+            "State",
+            "A deployment"
+          ],
+          "correct": 1,
+          "explanation": "State is information the software remembers."
+        },
+        {
+          "q": "Which part applies the rule for free shipping?",
+          "options": [
+            "Interface",
+            "Database layout",
+            "Logic"
+          ],
+          "correct": 2,
+          "explanation": "Logic applies business rules to the current state."
+        },
+        {
+          "q": "Where does the frontend of a web app usually run?",
+          "options": [
+            "The user's browser",
+            "The source repository",
+            "The database"
+          ],
+          "correct": 0,
+          "explanation": "The browser displays and runs client-side software."
+        },
+        {
+          "q": "What does HTML describe?",
+          "options": [
+            "Current customer permissions",
+            "Page structure and content",
+            "Server capacity"
+          ],
+          "correct": 1,
+          "explanation": "HTML provides the structure of the document."
+        },
+        {
+          "q": "Where would you normally change the typography without altering behavior?",
+          "options": [
+            "The database",
+            "The API contract",
+            "CSS"
+          ],
+          "correct": 2,
+          "explanation": "CSS controls how the interface looks."
+        },
+        {
+          "q": "How does a search page typically use the backend?",
+          "options": [
+            "It sends a query and displays the response",
+            "It copies the entire database into the browser",
+            "It asks the stylesheet to search"
+          ],
+          "correct": 0,
+          "explanation": "The user interface captures the request and the backend can find matching records."
+        }
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "title": "How Software Gets Built",
+    "time": "15 min",
+    "lessons": [
+      {
+        "id": "2.1",
+        "title": "Git and GitHub"
+      },
+      {
+        "id": "2.2",
+        "title": "Environments: dev, staging, production"
+      },
+      {
+        "id": "2.3",
+        "title": "CI/CD and deployment"
+      },
+      {
+        "id": "2.4",
+        "title": "Testing: unit, integration, end-to-end"
+      }
+    ],
+    "scenario": {
+      "situation": "A developer says \"I'll put up a PR this afternoon.\" The product manager asks \"So it'll be live today?\" The developer looks uncomfortable.",
+      "prompt": "What's the miscommunication here?",
+      "options": [
+        {
+          "text": "The developer is being lazy and doesn't want to ship",
+          "id": "a"
+        },
+        {
+          "text": "A PR (pull request) is a request for code review — the code still needs to be reviewed, approved, merged, tested in staging, and deployed before it's \"live.\" PR ≠ deployed.",
+          "id": "b",
+          "correct": true
+        },
+        {
+          "text": "The PM should insist on faster deployment",
+          "id": "c"
+        },
+        {
+          "text": "PRs always go live the same day",
+          "id": "d"
+        }
+      ],
+      "explanation": "This is one of the most common miscommunications in software teams. A PR means the code is written but needs review, approval, and then must go through the deployment pipeline (CI/CD → staging → production). Depending on the team's process, this could take hours or days. The developer isn't stalling — the process exists to catch bugs before they reach users."
+    },
+    "quiz": {
+      "questions": [
+        {
+          "q": "A colleague says 'the fix is merged but not deployed yet.' What does this mean?",
+          "options": [
+            "The fix doesn't work",
+            "The code change has been reviewed and added to the official codebase, but hasn't been pushed to the live (production) system yet",
+            "The developer forgot to finish the fix",
+            "The fix is live and users can see it"
+          ],
+          "correct": 1,
+          "explanation": "A branch is a parallel copy. A PR (pull request) is a request for the team to review changes before they merge into the official codebase. Nothing goes live until it's reviewed and merged."
+        },
+        {
+          "q": "Your developer estimated a feature would take 3 days. It's day 5 and they say they found unexpected complexity. The best response is:",
+          "options": [
+            "Ask them to work overtime to meet the original estimate",
+            "Ask what they discovered and how it changes the scope",
+            "Assume they're padding the estimate",
+            "Assign it to a different developer"
+          ],
+          "correct": 1,
+          "explanation": "Discovering complexity mid-build is normal, not a failure. The productive response is understanding what changed and adjusting plans accordingly. The worst response is treating the original estimate as a commitment."
+        },
+        {
+          "q": "Why make a separate Git branch?",
+          "options": [
+            "To delete earlier versions",
+            "To publish directly to users",
+            "To work without changing the shared branch right away"
+          ],
+          "correct": 2,
+          "explanation": "Each branch can track changes separately."
+        },
+        {
+          "q": "What is a pull request useful for?",
+          "options": [
+            "Asking teammates to review a proposed change",
+            "Restoring staging data",
+            "Estimating the number of future bugs"
+          ],
+          "correct": 0,
+          "explanation": "A pull request shares the proposed changes and their checks for review."
+        },
+        {
+          "q": "Where would you rehearse a release before affecting customers?",
+          "options": [
+            "Production",
+            "Staging",
+            "A product roadmap"
+          ],
+          "correct": 1,
+          "explanation": "Staging lets the team try changes in a production-like environment."
+        },
+        {
+          "q": "What does continuous integration usually check?",
+          "options": [
+            "Whether a company approves a budget",
+            "Whether customers like the branding",
+            "Whether code builds and passes automated checks"
+          ],
+          "correct": 2,
+          "explanation": "CI runs repeatable checks as code changes arrive."
+        },
+        {
+          "q": "Which is an example of a unit test?",
+          "options": [
+            "Checking the shipping-cost rule in isolation",
+            "Completing checkout in a browser",
+            "Deploying to a subset of customers"
+          ],
+          "correct": 0,
+          "explanation": "A unit test checks a small piece of behavior."
+        },
+        {
+          "q": "Which test best checks the browser, server and database during sign-up?",
+          "options": [
+            "A style check",
+            "An end-to-end sign-up test",
+            "A test of email formatting alone"
+          ],
+          "correct": 1,
+          "explanation": "An end-to-end test exercises a whole user journey."
+        }
+      ]
+    }
+  },
+  {
+    "id": 3,
+    "title": "The Stuff That Makes It Hard",
+    "time": "15 min",
+    "lessons": [
+      {
+        "id": "3.1",
+        "title": "APIs — how systems talk to each other"
+      },
+      {
+        "id": "3.2",
+        "title": "Databases and persistence"
+      },
+      {
+        "id": "3.3",
+        "title": "Permissions and edge cases"
+      },
+      {
+        "id": "3.4",
+        "title": "Technical debt and why 'just fix it' isn't simple"
+      }
+    ],
+    "scenario": {
+      "situation": "You're in a product meeting. The PM wants to add a \"share via link\" feature to the dashboard. A developer says \"that's at least two weeks.\" The PM says \"it's just a link — how can it be two weeks?\" The developer starts listing edge cases: permissions (who can see shared links?), expiration (do links expire?), analytics (do we track who clicks?), authentication (can non-users access shared content?), revocation (can you un-share something?).",
+      "prompt": "What's the best response?",
+      "options": [
+        {
+          "text": "Side with the PM — it really should be simpler than two weeks",
+          "id": "a"
+        },
+        {
+          "text": "Ask the developer which of those edge cases are must-haves for v1 and which can wait",
+          "id": "b",
+          "correct": true
+        },
+        {
+          "text": "Tell the developer to just build the basic version without those concerns",
+          "id": "c"
+        },
+        {
+          "text": "Table the discussion until you can get a more detailed estimate",
+          "id": "d"
+        }
+      ],
+      "explanation": "The developer is right that all those concerns are real. The PM is right that shipping something is better than shipping nothing. The productive move is scoping: which edge cases are critical for launch (probably permissions and authentication) and which can be v2 (analytics, expiration, revocation)? This is how experienced leaders navigate the tension between \"ship fast\" and \"build it right.\""
+    },
+    "quiz": {
+      "questions": [
+        {
+          "q": "A developer says \"we need to migrate the database.\" What does this mean?",
+          "options": [
+            "Move the database to a different server",
+            "Change the structure of the database (add/remove/modify tables or columns) while preserving existing data",
+            "Delete old data to make room for new data",
+            "Switch from one database vendor to another"
+          ],
+          "correct": 1,
+          "explanation": "Database migrations change the schema (structure) while keeping the data intact. It's delicate because the database is live and serving users while you're modifying it."
+        },
+        {
+          "q": "What is technical debt?",
+          "options": [
+            "The cost of servers and cloud infrastructure",
+            "Money owed to technology vendors",
+            "The accumulated cost of shortcuts and workarounds that make future changes harder",
+            "The budget allocated for fixing bugs"
+          ],
+          "correct": 2,
+          "explanation": "Technical debt is a metaphor for the compounding cost of expedient decisions. Like financial debt, it's sometimes worth taking on strategically — but it always has to be paid back eventually."
+        },
+        {
+          "q": "What does an API contract tell another team?",
+          "options": [
+            "What requests to send and what responses to expect",
+            "Which database to buy",
+            "What every screen should look like"
+          ],
+          "correct": 0,
+          "explanation": "It describes the interface other software relies on."
+        },
+        {
+          "q": "Why store an order persistently?",
+          "options": [
+            "To make a button larger",
+            "To retain it when the app stops running",
+            "To prove the user is signed in"
+          ],
+          "correct": 1,
+          "explanation": "Persistent storage outlives the running application."
+        },
+        {
+          "q": "Which invite case should the team plan for before launch?",
+          "options": [
+            "The logo matches its label",
+            "Each invite goes to a new account",
+            "A revoked invite is reopened"
+          ],
+          "correct": 2,
+          "explanation": "The unusual path exposes a permission question the team must handle."
+        },
+        {
+          "q": "An order submission times out. What should you ask before retrying?",
+          "options": [
+            "Could the first attempt already have created the order?",
+            "Can we hide the sidebar?",
+            "Should we rename the endpoint?"
+          ],
+          "correct": 0,
+          "explanation": "A timeout does not tell you whether the other system finished the request."
+        },
+        {
+          "q": "A quick fix makes later changes take longer. What should you do?",
+          "options": [
+            "Treat each delay as unrelated",
+            "Make the recurring cost visible and decide when to fix it",
+            "Remove the fix with no plan"
+          ],
+          "correct": 1,
+          "explanation": "Making the cost visible helps the team prioritize technical debt."
+        },
+        {
+          "q": "Where should rules about editing a record be enforced?",
+          "options": [
+            "Only by hiding the button",
+            "Only in the user guide",
+            "On the server that accepts the edit"
+          ],
+          "correct": 2,
+          "explanation": "Hiding a button is not a substitute for a permission check."
+        }
+      ]
+    }
+  },
+  {
+    "id": 4,
+    "title": "Data — The Real Foundation",
+    "time": "20 min",
+    "lessons": [
+      {
+        "id": "4.1",
+        "title": "SQL and relational databases — deeper dive"
+      },
+      {
+        "id": "4.2",
+        "title": "NoSQL, document stores, and when to use what"
+      },
+      {
+        "id": "4.3",
+        "title": "Data lakes, data warehouses, and the analytics stack"
+      },
+      {
+        "id": "4.4",
+        "title": "Data pipelines, ETL, and why 'just pull the data' isn't simple"
+      }
+    ],
+    "quiz": {
+      "questions": [
+        {
+          "q": "What's the primary difference between a data warehouse and a data lake?",
+          "options": [
+            "A warehouse is in the cloud, a lake is on-premise",
+            "A warehouse stores structured, cleaned data for analysis; a lake stores raw data in any format",
+            "A warehouse is for big companies, a lake is for startups",
+            "They're the same thing with different branding"
+          ],
+          "correct": 1,
+          "explanation": "Warehouses (Snowflake, BigQuery) are optimized for structured queries. Lakes (S3, Azure Data Lake) store everything raw. Most companies use both — the lake for storage, the warehouse for analysis."
+        },
+        {
+          "q": "Your marketing team says 10,000 signups this month. Your product team says 8,000. What's the most likely explanation?",
+          "options": [
+            "Someone is lying",
+            "The teams are defining \"signup\" differently or pulling from different data sources",
+            "The product database lost 2,000 records",
+            "Marketing is counting duplicates"
+          ],
+          "correct": 1,
+          "explanation": "Data discrepancies almost always come from different definitions, different source systems, or different pipeline timing. The first step is always \"how are we each defining this metric?\""
+        },
+        {
+          "q": "Why give each customer row a unique ID?",
+          "options": [
+            "To sort customers by age",
+            "To reference the same customer reliably",
+            "To standardize metrics automatically"
+          ],
+          "correct": 1,
+          "explanation": "Names can change or repeat; IDs make references reliable."
+        },
+        {
+          "q": "What lets an analyst combine orders and customer names?",
+          "options": [
+            "A backup",
+            "A chart filter",
+            "A join on customer ID"
+          ],
+          "correct": 2,
+          "explanation": "A join associates rows using matching values."
+        },
+        {
+          "q": "What can a document store keep in one record?",
+          "options": [
+            "Nested fields belonging to that record",
+            "Only a single number",
+            "Only a fixed set of columns across all records"
+          ],
+          "correct": 0,
+          "explanation": "A document commonly groups related fields in one flexible structure."
+        },
+        {
+          "q": "What happens in the transform step of ETL?",
+          "options": [
+            "A query result is printed",
+            "Extracted data is cleaned or reshaped",
+            "The source is deleted"
+          ],
+          "correct": 1,
+          "explanation": "ETL stands for extract, transform, load."
+        },
+        {
+          "q": "A report stops updating but the app still accepts orders. What should you check?",
+          "options": [
+            "Whether the font loaded",
+            "Whether the chart has a legend",
+            "When the report source last refreshed"
+          ],
+          "correct": 2,
+          "explanation": "The pipeline can leave reports stale even when the app works."
+        },
+        {
+          "q": "Before combining two exports, what should you ask?",
+          "options": [
+            "What does each row represent?",
+            "Which export has a shorter filename?",
+            "Which uses a brighter chart?"
+          ],
+          "correct": 0,
+          "explanation": "The unit of a row affects how to combine or count records."
+        }
+      ]
+    }
+  },
+  {
+    "id": 5,
+    "title": "Cloud & Infrastructure",
+    "time": "15 min",
+    "lessons": [
+      {
+        "id": "5.1",
+        "title": "What 'the cloud' actually means"
+      },
+      {
+        "id": "5.2",
+        "title": "Servers, containers, and serverless"
+      },
+      {
+        "id": "5.3",
+        "title": "Scaling — why 'just add more servers' isn't simple"
+      },
+      {
+        "id": "5.4",
+        "title": "Monitoring, uptime, and why things break"
+      }
+    ],
+    "quiz": {
+      "questions": [
+        {
+          "q": "A developer says \"we can deploy that as a Lambda function.\" What are they suggesting?",
+          "options": [
+            "Running it on a dedicated server 24/7",
+            "Running it as serverless code that only executes when triggered, with no server management",
+            "Running it in a Docker container",
+            "Running it on the developer's local machine"
+          ],
+          "correct": 1,
+          "explanation": "AWS Lambda (and similar services) run your code only when needed — triggered by events, API calls, or schedules. You don't manage any servers. You pay only for execution time."
+        },
+        {
+          "q": "Your site goes from 1,000 to 100,000 daily users. What's the first thing the engineering team likely needs?",
+          "options": [
+            "A bigger office",
+            "Load balancing and caching to distribute traffic across multiple servers",
+            "A complete rewrite of the application",
+            "A new domain name"
+          ],
+          "correct": 1,
+          "explanation": "Horizontal scaling (load balancers to distribute traffic, caching to reduce redundant computation) is the standard first response to traffic growth. A complete rewrite is almost never the right first move."
+        },
+        {
+          "q": "What does renting cloud infrastructure usually change?",
+          "options": [
+            "Whether computing resources are needed",
+            "Whether outages can happen",
+            "Who supplies the computing resources"
+          ],
+          "correct": 2,
+          "explanation": "The provider supplies resources; the team still has to operate its application."
+        },
+        {
+          "q": "Why package an app in a container?",
+          "options": [
+            "To run it with a consistent set of dependencies",
+            "To eliminate software bugs",
+            "To replace database backups"
+          ],
+          "correct": 0,
+          "explanation": "A container bundles runtime dependencies with the app."
+        },
+        {
+          "q": "What does a load balancer do?",
+          "options": [
+            "Stores browser cookies",
+            "Distributes requests across available servers",
+            "Rewrites product requirements"
+          ],
+          "correct": 1,
+          "explanation": "It routes requests so one server does not have to handle all traffic."
+        },
+        {
+          "q": "What does latency measure?",
+          "options": [
+            "How many users have accounts",
+            "How many developers are on call",
+            "How long an operation takes"
+          ],
+          "correct": 2,
+          "explanation": "Latency measures elapsed time for an operation."
+        },
+        {
+          "q": "Traffic is normal but failed requests increase. What should you investigate first?",
+          "options": [
+            "Which operations fail and when the errors began",
+            "The next marketing forecast",
+            "How to double capacity immediately"
+          ],
+          "correct": 0,
+          "explanation": "The timing and scope help narrow the cause."
+        },
+        {
+          "q": "If a database is the bottleneck, what is guaranteed by adding web servers?",
+          "options": [
+            "Every query becomes faster",
+            "No improvement is guaranteed",
+            "The database stores fewer records"
+          ],
+          "correct": 1,
+          "explanation": "New web servers do not fix the database bottleneck and can send it more work."
+        }
+      ]
+    }
+  },
+  {
+    "id": 6,
+    "title": "Security & Privacy",
+    "time": "12 min",
+    "lessons": [
+      {
+        "id": "6.1",
+        "title": "Authentication vs authorization"
+      },
+      {
+        "id": "6.2",
+        "title": "Common vulnerabilities in plain English"
+      },
+      {
+        "id": "6.3",
+        "title": "Privacy, compliance, and why engineers care"
+      }
+    ],
+    "quiz": {
+      "questions": [
+        {
+          "q": "Your app returns a \"403 Forbidden\" error when a logged-in user tries to access a page. What's happening?",
+          "options": [
+            "The user's password is wrong",
+            "The server is down",
+            "The user is authenticated but not authorized to access that resource",
+            "The page doesn't exist"
+          ],
+          "correct": 2,
+          "explanation": "403 means the server knows who you are (authentication succeeded) but you don't have permission (authorization denied). 401 would mean authentication failed. 404 would mean the page doesn't exist."
+        },
+        {
+          "q": "Which is an example of authentication?",
+          "options": [
+            "Verifying a user's sign-in credential",
+            "Deciding which records the user may edit",
+            "Removing old reports"
+          ],
+          "correct": 0,
+          "explanation": "Authentication checks identity; authorization controls access."
+        },
+        {
+          "q": "What does least privilege mean for a reporting tool?",
+          "options": [
+            "Let it modify all records in case that helps later",
+            "Give it only the access it needs to report",
+            "Give it the same access as administrators"
+          ],
+          "correct": 1,
+          "explanation": "Limiting privileges reduces what mistakes can affect."
+        },
+        {
+          "q": "A feature works without an optional personal field. Which choice minimizes data collection?",
+          "options": [
+            "Keep it indefinitely",
+            "Collect it and decide later",
+            "Avoid collecting it"
+          ],
+          "correct": 2,
+          "explanation": "Minimization reduces the amount of data that needs protection."
+        },
+        {
+          "q": "What keeps user input separate from the instructions in a database query?",
+          "options": [
+            "Bound parameters",
+            "A warning on the form",
+            "A longer field label"
+          ],
+          "correct": 0,
+          "explanation": "Bound parameters pass input to the database as values."
+        },
+        {
+          "q": "What is appropriate in a log of account-update errors?",
+          "options": [
+            "Passwords and full forms",
+            "A safe error code and request ID",
+            "A full copy of every affected profile"
+          ],
+          "correct": 1,
+          "explanation": "Safe diagnostics help investigate without exposing sensitive details."
+        },
+        {
+          "q": "When must the server check whether a user can download a report?",
+          "options": [
+            "After sending the file",
+            "Only when displaying the navigation menu",
+            "Before returning the report"
+          ],
+          "correct": 2,
+          "explanation": "Authorization protects the resource itself."
+        },
+        {
+          "q": "What belongs in a data retention policy?",
+          "options": [
+            "How long data is needed and when it is deleted",
+            "How to keep every record forever",
+            "How to shorten the form label"
+          ],
+          "correct": 0,
+          "explanation": "Retention policies define how long data is kept and what happens after that."
+        }
+      ]
+    }
+  },
+  {
+    "id": 7,
+    "title": "Product Management & Agile",
+    "time": "15 min",
+    "lessons": [
+      {
+        "id": "7.1",
+        "title": "Agile, sprints, and how teams actually work"
+      },
+      {
+        "id": "7.2",
+        "title": "Roadmaps, backlogs, and prioritization"
+      },
+      {
+        "id": "7.3",
+        "title": "User stories, acceptance criteria, and 'definition of done'"
+      },
+      {
+        "id": "7.4",
+        "title": "The PM-engineering relationship"
+      }
+    ],
+    "scenario": {
+      "situation": "You're reviewing the sprint backlog. There are 12 items, and the team's velocity suggests they can complete about 8 points this sprint. Three stakeholders each insist their item is the highest priority. One is a revenue-impacting bug, one is a feature requested by the biggest client, and one is a security vulnerability flagged by the engineering team.",
+      "prompt": "How do you prioritize?",
+      "options": [
+        {
+          "text": "The revenue bug — money comes first",
+          "id": "a"
+        },
+        {
+          "text": "The client feature — losing the biggest client would be worse",
+          "id": "b"
+        },
+        {
+          "text": "The security vulnerability — risk of breach outweighs both",
+          "id": "c",
+          "correct": true
+        },
+        {
+          "text": "Split the sprint evenly across all three",
+          "id": "d"
+        }
+      ],
+      "explanation": "Option C. Security vulnerabilities represent existential risk — a breach can damage reputation, trigger regulatory action, and cost far more than lost revenue or a delayed feature. The revenue bug is second priority (it's actively costing money), and the client feature is third (important but not urgent if the client isn't about to churn). This is a case where the right answer isn't the one that feels most productive — it's the one that reduces the highest risk."
+    },
+    "quiz": {
+      "questions": [
+        {
+          "q": "A team's sprint velocity is 20 points. A stakeholder wants a 15-point feature and a 10-point feature in the same sprint. What's the right response?",
+          "options": [
+            "Commit to both — the team will figure it out",
+            "Explain that 25 points exceeds capacity and ask which is higher priority",
+            "Split both features in half across two sprints",
+            "Add more developers to increase velocity"
+          ],
+          "correct": 1,
+          "explanation": "Overcommitting to exceed velocity leads to burnout, cut corners, and missed sprints. Velocity is an empirical measure — it's what the team can reliably deliver. The productive move is prioritization, not wishful thinking."
+        },
+        {
+          "q": "What is a sprint goal for?",
+          "options": [
+            "Guaranteeing that every task ships",
+            "Giving the team a shared outcome to work toward",
+            "Assigning a fixed number of points per person"
+          ],
+          "correct": 1,
+          "explanation": "A sprint goal helps guide tradeoffs."
+        },
+        {
+          "q": "A stakeholder wants a feature sooner. What is a productive first response?",
+          "options": [
+            "Add it without telling the team",
+            "Promise it before reviewing dependencies",
+            "Ask which outcome is time-sensitive and what can move out"
+          ],
+          "correct": 2,
+          "explanation": "Discuss the outcome and tradeoff before committing."
+        },
+        {
+          "q": "What is a backlog?",
+          "options": [
+            "An ordered list of potential work",
+            "A list of everyone on the team",
+            "A record of only completed releases"
+          ],
+          "correct": 0,
+          "explanation": "A backlog makes possible work visible without committing to do it all."
+        },
+        {
+          "q": "Which is a testable acceptance criterion?",
+          "options": [
+            "The receipt feels professional",
+            "A user can download a receipt after payment succeeds",
+            "The team likes the feature"
+          ],
+          "correct": 1,
+          "explanation": "Acceptance criteria describe outcomes someone can verify."
+        },
+        {
+          "q": "What does a definition of done describe?",
+          "options": [
+            "A replacement for story-level checks",
+            "The date of the next release",
+            "A shared quality bar across work items"
+          ],
+          "correct": 2,
+          "explanation": "Acceptance criteria describe one story; the definition of done applies broadly."
+        },
+        {
+          "q": "An estimate changes after discovery of a dependency. How should a product partner respond?",
+          "options": [
+            "Clarify the dependency and review options with the team",
+            "Keep the original date unquestioned",
+            "Ignore it until the planned release date"
+          ],
+          "correct": 0,
+          "explanation": "Making uncertainty visible helps the team adjust scope and sequencing."
+        },
+        {
+          "q": "What does a roadmap communicate?",
+          "options": [
+            "A guarantee every tentative date will hold",
+            "Product direction and intended outcomes over time",
+            "Detailed implementation instructions"
+          ],
+          "correct": 1,
+          "explanation": "A roadmap can align people on direction as details change."
+        }
+      ]
+    }
+  },
+  {
+    "id": 8,
+    "title": "AI Products Are Still Software",
+    "lastReviewed": "2026-12-23",
+    "changelog": [
+      {
+        "date": "2026-12-23",
+        "summary": "Added practice on grounding, output validation, evaluation, and choosing a fixed workflow. Lesson text is unchanged."
+      }
+    ],
+    "time": "20 min",
+    "lessons": [
+      {
+        "id": "8.1",
+        "title": "AI is workflows around probabilistic models"
+      },
+      {
+        "id": "8.2",
+        "title": "Prompting vs workflows vs agents"
+      },
+      {
+        "id": "8.3",
+        "title": "MCPs — the Model Context Protocol"
+      },
+      {
+        "id": "8.4",
+        "title": "RAG, structured output, and grounding"
+      },
+      {
+        "id": "8.5",
+        "title": "Why demos lie and products are hard"
+      }
+    ],
+    "quiz": {
+      "questions": [
+        {
+          "q": "What is MCP (Model Context Protocol)?",
+          "options": [
+            "A way to encrypt AI model weights",
+            "A standardized protocol for connecting AI models to external tools and data sources",
+            "A new AI model from Anthropic",
+            "A security framework for AI applications"
+          ],
+          "correct": 1,
+          "explanation": "MCP is an open standard — like USB for AI. It provides a universal way for AI applications to connect to tools (databases, APIs, file systems) without custom integrations for each model-tool combination."
+        },
+        {
+          "q": "A startup shows you a demo where their AI agent perfectly handles a complex customer service interaction. What should you ask?",
+          "options": [
+            "\"Can I invest?\"",
+            "\"How does it handle edge cases, errors, and inputs outside the demo scenario?\"",
+            "\"Which model are you using?\"",
+            "\"How many customers do you have?\""
+          ],
+          "correct": 1,
+          "explanation": "Demos are curated. The real test is how the system handles the messy, unpredictable reality of actual users. Edge case handling, error recovery, and cost at scale are what separate demos from products."
+        },
+        {
+          "q": "RAG (Retrieval-Augmented Generation) is best described as:",
+          "options": [
+            "A new type of AI model",
+            "Searching for relevant information before generating a response, so the AI's answer is grounded in actual data",
+            "A way to make AI models smaller",
+            "A database technology"
+          ],
+          "correct": 1,
+          "explanation": "RAG retrieves relevant documents or data first, then feeds them to the model as context. This grounds the response in real information rather than relying on the model's training data alone."
+        },
+        {
+          "q": "Why can the same prompt return different wording?",
+          "options": [
+            "The app must have lost its database",
+            "Different wording always means the sources changed",
+            "Model responses can vary for the same input"
+          ],
+          "correct": 2,
+          "explanation": "Products should account for variation in model output."
+        },
+        {
+          "q": "A model returns well-formed JSON containing an unsupported answer. What does that show?",
+          "options": [
+            "Format validation is different from factual verification",
+            "The model cannot produce structured output",
+            "A valid format proves the answer is correct"
+          ],
+          "correct": 0,
+          "explanation": "Valid structure does not guarantee supported content."
+        },
+        {
+          "q": "What should an AI product do when it finds no reliable sources?",
+          "options": [
+            "Invent a source name",
+            "Signal insufficient evidence or route to a person",
+            "Always guess an answer"
+          ],
+          "correct": 1,
+          "explanation": "An explicit fallback is more useful than an unsupported answer."
+        },
+        {
+          "q": "What makes an evaluation set more useful than one demo prompt?",
+          "options": [
+            "It guarantees the system will never fail",
+            "It removes the need to monitor production",
+            "It tests recurring situations the team can measure again"
+          ],
+          "correct": 2,
+          "explanation": "Repeated tests help compare behavior across inputs and versions."
+        },
+        {
+          "q": "When the steps are already known, what is usually a simpler starting point?",
+          "options": [
+            "A fixed workflow with model calls only where needed",
+            "A fully autonomous agent",
+            "A different interface that hides the process"
+          ],
+          "correct": 0,
+          "explanation": "Fixed steps are easier to test when dynamic tool selection is not needed."
+        }
+      ]
+    }
+  },
+  {
+    "id": 9,
+    "title": "Inside AI Agents",
+    "lastReviewed": "2026-12-23",
+    "changelog": [
+      {
+        "date": "2026-12-23",
+        "summary": "Added practice on tool selection, agent loops, step limits, and approval before external actions. Lesson text is unchanged."
+      }
+    ],
+    "time": "18 min",
+    "lessons": [
+      {
+        "id": "9.1",
+        "title": "What people mean when they say 'agent'"
+      },
+      {
+        "id": "9.2",
+        "title": "The three layers: brain, menu, hands"
+      },
+      {
+        "id": "9.3",
+        "title": "The agent loop"
+      },
+      {
+        "id": "9.4",
+        "title": "Tool routing and how agents fail"
+      },
+      {
+        "id": "9.5",
+        "title": "Vocabulary lock-in"
+      }
+    ],
+    "scenario": {
+      "situation": "A senior leader asks you to \"build an AI agent\" for the team's repetitive project management work — drafting weekly status updates, summarizing meeting notes, and flagging overdue tasks. The team has access to OpenAI's API. The company's data lives in SharePoint and Microsoft Teams. Budget is approved. They want a demo in three weeks.",
+      "prompt": "What's the first move?",
+      "options": [
+        {
+          "text": "Start building an autonomous LLM-in-a-loop system with tool calls into SharePoint and Teams",
+          "id": "a"
+        },
+        {
+          "text": "Clarify whether the leader wants a true agent (autonomous, harder to govern, more capable) or a workflow (you script the steps, the LLM fills in content, ships faster, easier to audit) — and confirm whether the company permits sending internal data to OpenAI's API",
+          "id": "b",
+          "correct": true
+        },
+        {
+          "text": "Decline because public sector data sovereignty rules don't allow it",
+          "id": "c"
+        },
+        {
+          "text": "Buy a vendor product instead of building anything internally",
+          "id": "d"
+        }
+      ],
+      "explanation": "90% of \"build an AI agent\" requests in corporate settings are actually workflow requests, and the requester doesn't know the difference. Clarifying the tier before scoping matters because the engineering, eval, and governance investments are wildly different. The second part — checking data permissions before designing the system — is the table-stakes enterprise question. The leader said \"OpenAI's API,\" but you don't know yet if compliance has approved sending internal data there. Anyone who can ask both questions cleanly is doing real product work, not just demo-driven development."
+    },
+    "quiz": {
+      "questions": [
+        {
+          "q": "A vendor pitches you their \"AI agent\" for invoice processing. In the demo, it reads an invoice, extracts fields, checks them against a database, and routes for approval. When you ask how the system handles unusual edge cases, the vendor says \"the workflow handles it.\" What did the vendor just reveal?",
+          "options": [
+            "It's a fully autonomous AI agent",
+            "It's a workflow with LLM components — the word \"agent\" was marketing language",
+            "It's a context wrapper around a chatbot",
+            "It's a retrieval-augmented generation system"
+          ],
+          "correct": 1,
+          "explanation": "The vendor's own language gave it away — they called it a workflow. The system has predetermined steps with LLM calls inside them. That's a workflow, not an autonomous agent. Both are useful, and workflows are often the right choice — but they have very different engineering, eval, and operational profiles. Spotting the giveaway language is a real professional skill in vendor conversations."
+        },
+        {
+          "q": "A small open-source model in your air-gapped agent is given a web_search tool. When asked \"Who is the current president?\", it answers from its 2023 training data — confidently and wrongly. What is this failure called, and what's the fix?",
+          "options": [
+            "Hallucination — fix it by switching to a larger model",
+            "Tool avoidance — fix it by iterating on the tool description and system prompt until the model reliably routes time-sensitive queries to web_search",
+            "Latency timeout — fix it by giving the tool more time to respond",
+            "Context overflow — fix it by reducing the input size"
+          ],
+          "correct": 1,
+          "explanation": "This specific failure — model answers from parametric memory instead of invoking an available tool — is called tool avoidance. It's especially common in small models because they have stronger biases toward generating from their own training data. The fix is prompt engineering on the tool description and the system prompt, plus eval probes (queries with known-current answers) to surface the failure reliably during iteration. Switching to a larger model also fixes it but isn't an option in air-gapped environments."
+        },
+        {
+          "q": "In the brain, menu and hands analogy, what is the menu?",
+          "options": [
+            "Descriptions of the tools the model can request",
+            "The code that executes tools",
+            "The model's stored parameters"
+          ],
+          "correct": 0,
+          "explanation": "The menu tells the model what tools exist and how to ask for them."
+        },
+        {
+          "q": "What are the hands in that analogy?",
+          "options": [
+            "The model's proposed answer",
+            "The code that executes allowed tool calls",
+            "A list of questions for the user"
+          ],
+          "correct": 1,
+          "explanation": "The executor performs the action and returns the result."
+        },
+        {
+          "q": "What makes an agent loop different from a single model call?",
+          "options": [
+            "Its output always has more words",
+            "It always calls every available tool",
+            "It can observe a tool result and decide what to do next"
+          ],
+          "correct": 2,
+          "explanation": "The loop uses observations to inform its next decision."
+        },
+        {
+          "q": "An agent keeps calling a tool without making progress. What control helps?",
+          "options": [
+            "A step limit and a fallback",
+            "A larger heading",
+            "A rule that it must call more tools"
+          ],
+          "correct": 0,
+          "explanation": "Limits bound repeated attempts and support graceful failure."
+        },
+        {
+          "q": "An agent can draft emails. What boundary is appropriate before it sends one?",
+          "options": [
+            "Let it send freely to any address",
+            "Require explicit approval",
+            "Trust it because the text looks like a draft"
+          ],
+          "correct": 1,
+          "explanation": "Approval separates a draft from a real external action."
+        },
+        {
+          "q": "How could you tell whether an agent chose an appropriate tool?",
+          "options": [
+            "Read only the final answer",
+            "Count words in the prompt",
+            "Check the requested tool and arguments against expected behavior"
+          ],
+          "correct": 2,
+          "explanation": "The calls can expose failures a plausible answer hides."
+        }
+      ]
+    }
+  },
+  {
+    "id": 10,
+    "title": "How to Talk to Technical People",
+    "time": "15 min",
+    "lessons": [
+      {
+        "id": "10.1",
+        "title": "Good questions vs bad questions"
+      },
+      {
+        "id": "10.2",
+        "title": "Signals that build credibility"
+      },
+      {
+        "id": "10.3",
+        "title": "Signals that destroy credibility"
+      },
+      {
+        "id": "10.4",
+        "title": "Knowing when you're out of your depth"
+      }
+    ],
+    "quiz": {
+      "questions": [
+        {
+          "q": "An engineer gives a 3-week estimate. Your manager wants it in 1 week. The best response is:",
+          "options": [
+            "Tell the engineer to work faster",
+            "Ask the engineer what scope reduction would make 1 week feasible",
+            "Promise 1 week to the manager and hope for the best",
+            "Find a different engineer"
+          ],
+          "correct": 1,
+          "explanation": "The productive move is scoping: \"What could we ship in one week that delivers the most value?\" This respects both the business need and the engineering reality. Promising what can't be delivered helps no one."
+        },
+        {
+          "q": "Which question turns a vague delay into a planning conversation?",
+          "options": [
+            "Why is this not easy?",
+            "Which dependency is uncertain, and what could ship without it?",
+            "Can we pretend the date has not changed?"
+          ],
+          "correct": 1,
+          "explanation": "Ask about the cause and a workable option rather than assuming effort is the issue."
+        },
+        {
+          "q": "What helps an engineer investigate an error?",
+          "options": [
+            "A claim that it always happens",
+            "A request to fix it with no context",
+            "The steps, expected result and observed result"
+          ],
+          "correct": 2,
+          "explanation": "Concrete observations make an issue easier to reproduce."
+        },
+        {
+          "q": "An engineer uses an unfamiliar term. How can you respond?",
+          "options": [
+            "Ask what it means for the decision at hand",
+            "Repeat the term as if you know it",
+            "Avoid asking about it"
+          ],
+          "correct": 0,
+          "explanation": "Connecting a term to a shared decision helps everyone align."
+        },
+        {
+          "q": "What helps confirm a technical discussion ended in agreement?",
+          "options": [
+            "Repeat all technical terms",
+            "Summarize the decision and ask what is missing",
+            "Leave remaining risks out of the discussion"
+          ],
+          "correct": 1,
+          "explanation": "A recap lets the team correct misunderstandings."
+        },
+        {
+          "q": "Who should validate a risk outside your expertise?",
+          "options": [
+            "Whoever sounds most confident",
+            "No one until a problem occurs",
+            "The relevant technical specialist"
+          ],
+          "correct": 2,
+          "explanation": "Knowing when to seek expertise improves the decision."
+        },
+        {
+          "q": "Before asking for a small-looking change, what should you clarify?",
+          "options": [
+            "Which outcome matters and what has to change to achieve it",
+            "Whether the engineer can type faster",
+            "Whether a competitor has the same feature"
+          ],
+          "correct": 0,
+          "explanation": "The visible size of a change does not determine engineering effort."
+        },
+        {
+          "q": "What makes an estimate easier to discuss?",
+          "options": [
+            "Presenting it as guaranteed",
+            "Stating assumptions and uncertainty",
+            "Removing the scope"
+          ],
+          "correct": 1,
+          "explanation": "An estimate describes likely effort under assumptions, not a promise."
+        }
+      ]
+    }
+  },
+  {
+    "id": 11,
+    "title": "Putting It All Together",
+    "time": "10 min",
+    "lessons": [
+      {
+        "id": "11.1",
+        "title": "How everything connects"
+      },
+      {
+        "id": "11.2",
+        "title": "Where to go from here"
+      }
+    ],
+    "quiz": {
+      "questions": [
+        {
+          "q": "A user clicks Save on an order form. What normally happens next?",
+          "options": [
+            "The stylesheet writes the order",
+            "The browser checks whether the release branch is approved",
+            "The frontend sends the change and the backend validates and stores it"
+          ],
+          "correct": 2,
+          "explanation": "The interface captures the action and the backend applies rules and persists accepted changes."
+        },
+        {
+          "q": "Errors increase after a release. What should the team coordinate first?",
+          "options": [
+            "Assess impact and choose a safe way to restore service",
+            "Start another unrelated release",
+            "Delete monitoring history"
+          ],
+          "correct": 0,
+          "explanation": "The priority is to understand who is affected and reduce harm."
+        },
+        {
+          "q": "Two dashboards disagree about a total. What should you compare?",
+          "options": [
+            "Screen resolutions",
+            "Definitions, sources and refresh times",
+            "Logo sizes"
+          ],
+          "correct": 1,
+          "explanation": "The dashboards may use different inputs or measure different things."
+        },
+        {
+          "q": "A self-service feature uses payment records. What is a useful first security question?",
+          "options": [
+            "What color should the page be?",
+            "Which animation library should it use?",
+            "Who can view which records?"
+          ],
+          "correct": 2,
+          "explanation": "Designing access rules early helps protect sensitive data."
+        },
+        {
+          "q": "What belongs in a launch plan for a risky integration?",
+          "options": [
+            "Rollout steps, monitoring signals and a way to undo it",
+            "A plan to release to everyone without checking errors",
+            "A promise to choose an owner if a problem occurs"
+          ],
+          "correct": 0,
+          "explanation": "A rollout plan helps the team detect and respond to failures."
+        },
+        {
+          "q": "For an AI feature answering internal policy questions, what should you clarify?",
+          "options": [
+            "Whether the demo can use a larger font",
+            "Which sources it can use and how to check answers",
+            "Whether it needs an animated avatar"
+          ],
+          "correct": 1,
+          "explanation": "Data boundaries and evaluation matter more than a polished demo."
+        },
+        {
+          "q": "A deadline moves earlier and testing remains. What is a responsible adjustment?",
+          "options": [
+            "Skip testing without telling anyone",
+            "Treat the original estimate as a commitment",
+            "Negotiate a smaller, safe release with the team"
+          ],
+          "correct": 2,
+          "explanation": "Reducing scope can preserve release readiness."
+        },
+        {
+          "q": "What is a useful next step after this course?",
+          "options": [
+            "Trace one real user action through the system with a teammate",
+            "Assume you can sign off on all system designs",
+            "Memorize terminology without using it"
+          ],
+          "correct": 0,
+          "explanation": "Following a real action connects the vocabulary to decisions and tradeoffs."
+        }
+      ]
+    }
+  }
+]

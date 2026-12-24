@@ -42,3 +42,43 @@ The training covers 43 lessons across 11 modules:
 ## Live Site
 
 [greg-oyan.github.io/tech-fluency](https://greg-oyan.github.io/tech-fluency)
+
+![Desktop view of the course overview and module navigation](docs/screenshot-desktop.png)
+
+## Running Locally
+
+From the repository root, run `python3 -m http.server 8000` and open <http://localhost:8000/>.
+The site has no build step.
+
+To run the checks, use Node.js 20 and Python 3:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run lint
+npm run validate:content
+npm audit --omit=dev
+npm test
+```
+
+## Limits
+
+- Progress is saved in browser storage for the current site and browser profile. Clearing that storage removes progress. If the browser blocks storage, progress is kept only until the page is closed or reloaded.
+- After disconnecting, you can keep reading loaded lessons. A fresh page load or a lesson you have not opened yet may require reconnecting.
+- The browser checks use Chromium. The accessibility scans cover representative views, not every lesson.
+
+## Backing Up Progress
+
+Use **Export progress** in the sidebar to download a JSON backup. Use **Import progress** to restore a backup on this or another browser. Importing a valid backup replaces the progress currently shown on that browser. These files are read and written on your device; they are not uploaded.
+
+## Facilitator View
+
+**Team Edition** reads learner progress backups in the browser. Use one backup per learner. The cohort view keeps only aggregate results for the current visit; it never uploads files or changes individual course progress. Export the group summary if you need to keep it. The illustrative sample cohort contains no learner data.
+
+## Optional AI Role-Play
+
+The course and the 10-day simulation need no key or AI provider. Role-play is off by default and sends a request only when an opted-in learner submits a message. GitHub Pages or a locally served copy can run the app with **$0/month** in app hosting or required AI usage.
+
+For optional role-play, point the browser at a trusted OpenAI-compatible chat completions endpoint you already operate (no hosted service required). It must allow browser requests from the app's origin through CORS. The endpoint defaults to OpenAI, but the app does not supply a key, provision an account, or make background requests. If you choose a third-party endpoint, its charges and data practices apply. Use only fictional practice text. A saved key is sent to the configured endpoint as an authorization header, kept in the browser's local storage, and never included in course or group exports. Use **Clear Saved Key** on shared devices.
+
+The local spending cap uses editable input/output rates and reserves an estimate before sending. It uses returned token usage when available, otherwise retains the reserve. Verify rates and set a provider-side limit if you need a billing guarantee. Failed requests keep their reservation because the provider may have processed them. The local counter is not a billing statement; resetting it does not undo costs. Replies are simulated and may be inaccurate.
