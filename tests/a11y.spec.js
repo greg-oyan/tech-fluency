@@ -38,6 +38,8 @@ test('desktop module headers and lesson controls work with Tab, Enter, and Space
   const header = page.getByRole('button', { name: /1\. What Software Actually Is/i });
   await expect(header).toBeVisible();
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(header).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(header).toHaveAttribute('aria-expanded', 'false');
@@ -61,6 +63,8 @@ test('mobile menu is keyboard accessible and closed sidebar controls are skipped
   const menu = page.getByRole('button', { name: 'Menu', exact: true });
   const header = page.getByRole('button', { name: /1\. What Software Actually Is/i });
   await expect(page.getByRole('button', { name: /Start learning/ })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(menu).toBeFocused();
   await page.keyboard.press('Space');
