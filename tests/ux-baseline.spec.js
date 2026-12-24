@@ -44,6 +44,7 @@ for (const [device, viewport] of Object.entries({
       await expect(progress).toHaveText('2%');
       await page.reload();
       await expect(progress).toHaveText('2%');
+      await page.getByRole('button', { name: 'Course Map', exact: true }).click();
       await content.getByRole('button', { name: /Resume where you left off/ }).click();
       await expect(content.getByRole('heading', { level: 1 })).toHaveText(firstModule.lessons[1].title);
     });

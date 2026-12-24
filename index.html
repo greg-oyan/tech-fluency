@@ -996,7 +996,11 @@ summary { align-content: center; }
 .search-key { white-space: nowrap; }
 .reading-options { margin-top: 12px; padding: 10px; border: 1px solid var(--border-light); border-radius: 8px; }
 .reading-options [aria-pressed="true"] { background: var(--accent-glow); color: var(--accent); outline: 1px solid var(--accent); }
-@media (max-width: 768px) { .course-toolbar { left: 0; } }
+@media (max-width: 768px) {
+  .course-toolbar { left: 0; }
+  .content-scroll > small a { min-height: 44px; display: inline-flex; align-items: center; }
+  .sidebar :is(.lesson-btn, .btn-nav) { transition-property: background-color, color, border-color; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
@@ -1080,6 +1084,7 @@ summary { align-content: center; }
 
 <dialog class="ux-dialog" id="shortcuts-dialog" aria-labelledby="shortcuts-heading">
   <div class="dialog-header"><h2 id="shortcuts-heading">Keyboard shortcuts</h2><button class="btn-nav" type="button" data-close-dialog>Close</button></div>
+  <label class="roleplay-toggle"><input id="single-key-shortcuts" type="checkbox"> Single-key shortcuts</label>
   <dl class="shortcut-list">
     <dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd>, <kbd>/</kbd></dt><dd>Search the course</dd>
     <dt><kbd>?</kbd></dt><dd>Show this shortcut sheet</dd>
@@ -1116,6 +1121,9 @@ summary { align-content: center; }
 
 const STORAGE_KEY = 'techFluencyV2Progress';
 const LAST_VISITED_KEY = 'techFluencyLastVisited';
+const VISIT_LIMIT = 20;
+const COLLAPSED_MODULES_KEY = 'techFluencyCollapsedModules';
+const QUIZ_ATTEMPTS_KEY = 'techFluencyQuizAttempts';
 const MIGRATION_FLAG = 'techFluencyAgentsV2MigrationDone';
 const PROGRESS_VERSION = 2;
 const PROGRESS_MAPS = { lesson: 'lessons', quiz: 'quizzes', scenario: 'scenarios' };
@@ -1193,11 +1201,19 @@ function loadProgress() {
       const saved = JSON.parse(raw);
       const maps = Object.values(PROGRESS_MAPS);
       if (!isMap(saved)) throw new Error();
-      if (maps.some(key => !isMap(saved[key]))) {
-        showProgressStatus('Saved progress could not be loaded.');
-      }
+      let corrupt = false;
+      const completion = Object.fromEntries(maps.map(key => {
+        if (!isMap(saved[key])) corrupt = true;
+        const entries = Object.entries(isMap(saved[key]) ? saved[key] : {}).filter(([, value]) => {
+          if (typeof value === 'boolean') return true;
+          corrupt = true;
+          return false;
+        });
+        return [key, Object.fromEntries(entries)];
+      }));
+      if (corrupt) showProgressStatus('Saved progress could not be loaded.');
       return {
-        ...Object.fromEntries(maps.map(key => [key, isMap(saved[key]) ? saved[key] : {}])),
+        ...completion,
         ...readStudyProgress(saved),
       };
     }
@@ -1278,33 +1294,54 @@ function showProgressStatus(message) {
   status.hidden = !message;
 }
 
-function loadLastVisited() {
-  let legacy = null;
-  try {
-    const saved = localStorage.getItem(LAST_VISITED_KEY);
-    if (saved !== null) return JSON.parse(saved);
-    const bookmark = JSON.parse(localStorage.getItem(STORAGE_KEY))?.lastVisited;
-    if (isMap(bookmark)) {
-      legacy = bookmark;
-      localStorage.setItem(LAST_VISITED_KEY, JSON.stringify(legacy));
-    }
-  } catch { /* resume is best-effort */ }
-  return legacy;
+function loadLocalSetting(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
 }
 
-function saveLastVisited(state) {
-  lastVisited = state;
+function saveLocalSetting(key, value) {
   try {
-    if (state) localStorage.setItem(LAST_VISITED_KEY, JSON.stringify(state));
-    else localStorage.removeItem(LAST_VISITED_KEY);
-  } catch { /* resume is best-effort */ }
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch { /* local preferences and practice are best-effort */ }
+}
+
+function loadRecentVisits() {
+  let saved = loadLocalSetting(LAST_VISITED_KEY);
+  if (saved === null) {
+    saved = loadLocalSetting(STORAGE_KEY)?.lastVisited;
+    if (isMap(saved)) saveLocalSetting(LAST_VISITED_KEY, saved);
+  }
+  return (Array.isArray(saved) ? saved : [saved]).filter(state => isMap(state) &&
+    ['lesson', 'quiz', 'scenario'].includes(state.view) && ['string', 'number'].includes(typeof state.id)).slice(0, VISIT_LIMIT);
+}
+
+function rememberVisit(state) {
+  recentVisits = [{ view: state.view, id: state.id }, ...recentVisits.filter(visit =>
+    visit.view !== state.view || String(visit.id) !== String(state.id))].slice(0, VISIT_LIMIT);
+  saveLocalSetting(LAST_VISITED_KEY, recentVisits);
+}
+
+function loadQuizAttempts() {
+  const saved = loadLocalSetting(QUIZ_ATTEMPTS_KEY);
+  if (!isMap(saved)) return new Map();
+  return new Map(Object.entries(saved).filter(([key, attempt]) => isReviewKey(key) &&
+    isMap(attempt) && typeof attempt.draft === 'string' && attempt.draft.length <= 500 &&
+    (attempt.awaitingSelfCheck === undefined || typeof attempt.awaitingSelfCheck === 'boolean') &&
+    (attempt.answer === undefined || (isMap(attempt.answer) && typeof attempt.answer.correct === 'boolean' &&
+      (attempt.answer.selfAssessed === undefined || typeof attempt.answer.selfAssessed === 'boolean') &&
+      (attempt.answer.option === null || (Number.isSafeInteger(attempt.answer.option) && attempt.answer.option >= 0))))));
+}
+
+function saveQuizAttempts() {
+  saveLocalSetting(QUIZ_ATTEMPTS_KEY, quizAttempts.size ? Object.fromEntries(quizAttempts) : null);
 }
 
 let progress = loadProgress();
-let lastVisited = loadLastVisited();
+let recentVisits = loadRecentVisits();
 let currentView = null;
-const collapsedModules = new Set();
-const quizAttempts = new Map();
+const savedCollapsedModules = loadLocalSetting(COLLAPSED_MODULES_KEY);
+const collapsedModules = new Set(Array.isArray(savedCollapsedModules) ? savedCollapsedModules.filter(Number.isSafeInteger) : []);
+const quizAttempts = loadQuizAttempts();
 const reviewDrafts = new Map();
 let reviewFeedback = null;
 let cohortReport = null;
@@ -1336,6 +1373,10 @@ async function loadCurriculum(focusHeading = false) {
     if (!Array.isArray(curriculum) || curriculum.length === 0) throw new Error('Missing modules');
     flatItems = curriculum.flatMap(getModuleItems);
     modules = curriculum;
+    for (const [key, { answer }] of quizAttempts) {
+      const found = findReviewQuestion(key);
+      if (!found || answer?.option >= found.question.options.length) quizAttempts.delete(key);
+    }
     progress.reviewQueue = Object.fromEntries(Object.entries(progress.reviewQueue).filter(([key]) => findReviewQuestion(key)));
     if (progress.placement && !progress.placement.recommendedSkipModules.every(id => modules.some(m => m.id === id))) {
       progress.placement = null;
@@ -1346,7 +1387,9 @@ async function loadCurriculum(focusHeading = false) {
   }
   exportProgressButton.disabled = false;
   importProgressButton.disabled = false;
-  navigateTo(viewFromHash(), focusHeading, 'replace');
+  const storedView = history.state?.view ? viewFromState(history.state) : null;
+  const initialView = storedView && location.hash === viewHash(storedView) ? storedView : viewFromHash();
+  navigateTo(initialView, focusHeading, 'replace');
   if (searchDialog.open) paintSearch();
 }
 
@@ -1373,10 +1416,9 @@ function getItemKey(item) {
 }
 
 function isItemComplete(item) {
-  const key = getItemKey(item);
-  if (item.type === 'lesson') return !!progress.lessons[item.lessonId];
-  if (item.type === 'quiz') return !!progress.quizzes[item.moduleId];
-  if (item.type === 'scenario') return !!progress.scenarios[item.moduleId];
+  if (item.type === 'lesson') return progress.lessons[item.lessonId] === true;
+  if (item.type === 'quiz') return progress.quizzes[item.moduleId] === true;
+  if (item.type === 'scenario') return progress.scenarios[item.moduleId] === true;
   return false;
 }
 
@@ -1481,6 +1523,7 @@ async function importProgress(file) {
   if (currentView.type === 'simulation') currentView = { type: 'simulation' };
   progress = { ...data.progress, ...readStudyProgress(data.progress) };
   quizAttempts.clear();
+  saveQuizAttempts();
   reviewDrafts.clear();
   reviewFeedback = null;
   if (currentView.recommended && (!progress.placement ||
@@ -1488,7 +1531,8 @@ async function importProgress(file) {
     currentView = { ...currentView, recommended: false };
   }
   const saved = saveProgress(progress, { markMigrated: true });
-  saveLastVisited(null);
+  recentVisits = [];
+  saveLocalSetting(LAST_VISITED_KEY, null);
   renderSidebar();
   renderContent();
   showProgressFileStatus(saved ? 'Progress imported.' : 'Progress imported for this visit only; it could not be saved.', !saved);
@@ -1611,6 +1655,7 @@ function renderSidebar() {
       const collapsed = lessonsContainer.classList.toggle('collapsed');
       if (collapsed) collapsedModules.add(m.id);
       else collapsedModules.delete(m.id);
+      saveLocalSetting(COLLAPSED_MODULES_KEY, [...collapsedModules]);
       lessonsContainer.hidden = collapsed;
       header.setAttribute('aria-expanded', String(!collapsed));
     });
@@ -1671,20 +1716,21 @@ function viewFromHash(hash = location.hash) {
 
 function viewHash(item) {
   const { view, id } = viewState(item);
-  return `#${view}${id === null ? '' : `/${id}`}`;
+  return id === null ? '' : `#${view}/${id}`;
 }
 
 function navigateTo(view, focusHeading = true, historyMode = 'push') {
   const previous = currentView ? viewState(currentView) : null;
   currentView = view;
   const state = viewState(view);
-  if (historyMode === 'replace') history.replaceState(state, '');
+  const url = location.pathname + location.search + viewHash(view);
+  if (historyMode === 'replace') history.replaceState(state, '', url);
   else if (historyMode === 'push' && (previous?.view !== state.view || previous.id !== state.id ||
       previous.recommended !== state.recommended || previous.retake !== state.retake)) {
-    history.pushState(state, '');
+    history.pushState(state, '', url);
   }
 
-  if (state.id !== null) saveLastVisited({ view: state.view, id: state.id });
+  if (state.id !== null) rememberVisit(state);
   renderSidebar();
 
   // Close mobile sidebar
@@ -1822,7 +1868,7 @@ function renderLanding(el) {
       <h1>Technical Fluency for Non-Engineers</h1>
       <p>The complete guide to understanding software, infrastructure, data, AI, and how to work effectively with technical teams. No coding required.</p>
       <button class="btn-nav primary" onclick="startOrResume()">
-        ${itemFromState(lastVisited) || done > 0 ? 'Resume where you left off' : 'Start learning'} →
+        ${recentVisits.some(itemFromState) || done > 0 ? 'Resume where you left off' : 'Start learning'} →
       </button>
       <div class="study-links">
         <button class="btn-nav" onclick="navigateTo({type:'placement'})">Placement Check</button>
@@ -1942,7 +1988,10 @@ function renderQuiz(el) {
     const key = `${mod.id}:${qi}`;
     const question = quiz.questions[qi];
     const attempt = quizAttempts.get(key) ?? { draft: '' };
-    quizAttempts.set(key, attempt);
+    const persistAttempt = () => {
+      quizAttempts.set(key, attempt);
+      saveQuizAttempts();
+    };
     const options = [...card.querySelectorAll('.quiz-option')];
     const feedback = card.querySelector('.recall-feedback');
     const paintAnswer = () => {
@@ -1961,6 +2010,7 @@ function renderQuiz(el) {
     const respond = answer => {
       if (attempt.answer) return;
       attempt.answer = answer;
+      persistAttempt();
       if (!answer.correct) {
         recordMiss(key);
         saveProgress(progress);
@@ -1970,7 +2020,7 @@ function renderQuiz(el) {
       updateSummary();
       if (cards.every(item => item.hasAttribute('data-answered')) && !progress.quizzes[mod.id]) markQuizComplete(mod.id);
     };
-    wireRecall(card, question, attempt, feedback, respond);
+    wireRecall(card, question, attempt, feedback, respond, persistAttempt);
     options.forEach((option, index) => { option.onclick = () => respond({ option: index, correct: index === question.correct }); });
     if (attempt.answer) paintAnswer();
   });
@@ -1992,7 +2042,7 @@ function normalizeRecall(value) {
   return value.normalize('NFKC').toLowerCase().replace(/['’]/g, '').replace(/[\p{P}\s]+/gu, ' ').trim();
 }
 
-function wireRecall(card, question, attempt, feedback, respond) {
+function wireRecall(card, question, attempt, feedback, respond, onChange = () => {}) {
   const form = card.querySelector('.recall-form');
   const input = form.elements.recall;
   const selfCheck = card.querySelector('.recall-self-check');
@@ -2017,7 +2067,10 @@ function wireRecall(card, question, attempt, feedback, respond) {
   selfCheck.querySelector('[data-recall-review]').onclick = () => selfAssess(false);
   input.value = attempt.draft;
   if (attempt.awaitingSelfCheck && !attempt.answer) showSelfCheck();
-  input.addEventListener('input', () => { attempt.draft = input.value; });
+  input.addEventListener('input', () => {
+    attempt.draft = input.value;
+    onChange();
+  });
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (attempt.answer || attempt.awaitingSelfCheck) return;
@@ -2030,6 +2083,7 @@ function wireRecall(card, question, attempt, feedback, respond) {
     attempt.draft = input.value;
     if (normalized !== normalizeRecall(expected)) {
       attempt.awaitingSelfCheck = true;
+      onChange();
       showSelfCheck();
       gotIt.focus();
       return;
@@ -2057,7 +2111,7 @@ function practiceSummary(mod, title, lesson = false) {
   mod.quiz.questions.forEach((question, index) => {
     const key = `${mod.id}:${index}`;
     const answer = quizAttempts.get(key)?.answer;
-    if (progress.reviewQueue[key] || answer?.correct === false) needsReview.push([key, question.q]);
+    if (progress.reviewQueue[key]) needsReview.push([key, question.q]);
     else if (answer?.correct) correct.push(question.q);
   });
   return `<h2>${title}</h2>
@@ -3031,8 +3085,7 @@ function findFirstIncomplete(excludedKey) {
 }
 
 function startOrResume() {
-  const visitedItem = itemFromState(lastVisited);
-  const item = visitedItem && !isItemComplete(visitedItem) ? visitedItem : findFirstIncomplete();
+  const item = recentVisits.map(itemFromState).find(visit => visit && !isItemComplete(visit)) ?? findFirstIncomplete();
   if (item) {
     navigateTo(item);
   } else {
@@ -3122,6 +3175,10 @@ applyReadingPreferences();
 const searchDialog = document.getElementById('search-dialog');
 const searchQuery = document.getElementById('search-query');
 const searchResults = document.getElementById('search-results');
+const shortcutsToggle = document.getElementById('single-key-shortcuts');
+const shortcutsKey = 'techFluencySingleKeyShortcuts';
+shortcutsToggle.checked = loadLocalSetting(shortcutsKey) !== false;
+shortcutsToggle.onchange = () => saveLocalSetting(shortcutsKey, shortcutsToggle.checked);
 const searchShortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K / /' : 'Ctrl K / /';
 const studyViews = [['placement', 'Placement Check'], ['review', 'Review Missed Ideas'], ['simulation', 'Project Simulation'],
   ['artifacts', 'Real Artifacts'], ['team', 'Team Edition'], ['roleplay', 'AI Role-Play (Optional)'],
@@ -3237,29 +3294,47 @@ document.querySelector('.skip-link').onclick = e => {
   document.querySelector('main').focus();
 };
 
+function wrapOverlayFocus(event, container) {
+  const controls = [...container.querySelectorAll('button, input, select, textarea, a[href], [tabindex]')]
+    .filter(control => control.tabIndex >= 0 && !control.matches(':disabled') &&
+      control.getClientRects().length && getComputedStyle(control).visibility !== 'hidden');
+  const index = controls.indexOf(document.activeElement);
+  const boundary = event.shiftKey ? 0 : controls.length - 1;
+  if (index !== -1 && index !== boundary) return;
+  event.preventDefault();
+  (event.shiftKey ? controls.at(-1) : controls[0])?.focus();
+}
+
 document.addEventListener('keydown', (e) => {
-  if (e.repeat) return;
+  if (e.defaultPrevented) return;
   const key = e.key.toLowerCase();
   const dialog = document.querySelector('dialog[open]');
+  const menuOpen = sidebar.classList.contains('open');
+  const activeOverlay = dialog ?? (menuOpen ? sidebar : null);
+  if (key === 'tab' && activeOverlay) {
+    wrapOverlayFocus(e, activeOverlay);
+    return;
+  }
+  if (e.repeat) return;
   if (dialog && key === 'escape') {
     e.preventDefault();
     dialog.close();
     return;
   }
-  if (e.defaultPrevented) return;
   if ((e.ctrlKey || e.metaKey) && !e.altKey && key === 'k') {
     e.preventDefault();
-    if (sidebar.classList.contains('open')) setMobileMenu(false, true);
+    if (dialog) return;
+    if (menuOpen) setMobileMenu(false, true);
     openDialog('search-dialog');
     return;
   }
   if (dialog) return;
-  const menuOpen = sidebar.classList.contains('open');
   if (menuOpen && key === 'escape') {
     setMobileMenu(false, true);
     return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+  if (!shortcutsToggle.checked && key.length === 1) return;
   if (key === '/' || key === '?') {
     e.preventDefault();
     if (menuOpen) setMobileMenu(false, true);

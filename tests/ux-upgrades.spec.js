@@ -40,25 +40,24 @@ for (const [device, viewport] of Object.entries({
       expect(await lesson.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThan(standardSize);
       await page.reload();
       await expect(root).toHaveAttribute('data-theme', 'light');
-      await resume(page).click();
       await expect(lesson).toHaveCSS('font-family', 'Georgia, serif');
       await expect(root).toHaveAttribute('data-reading-size', 'large');
     });
 
-    test('course map records progress and unfinished jumps; state history leaves the URL unchanged', async ({ page }) => {
+    test('course map records progress and unfinished jumps; history and reload follow the current URL', async ({ page }) => {
       await page.goto('/');
       const initialURL = page.url();
       const map = view(page).getByRole('region', { name: 'Course Map' });
       await expect(map.getByRole('progressbar')).toHaveCount(11);
       await map.getByRole('link', { name: '2. How Software Gets Built' }).click();
       await expect(heading(page)).toHaveText(modules[1].lessons[0].title);
-      await expect(page).toHaveURL(initialURL);
+      await expect(page).toHaveURL(`${initialURL}#lesson/2.1`);
       await page.goBack();
       await expect(map).toBeVisible();
+      await expect(page).toHaveURL(initialURL);
       await page.goForward();
       await expect(heading(page)).toHaveText(modules[1].lessons[0].title);
       await page.reload();
-      await resume(page).click();
       await expect(heading(page)).toHaveText(modules[1].lessons[0].title);
       await page.keyboard.press('m');
       await expect(view(page).getByRole('button', { name: 'Completed', exact: true })).toBeVisible();
@@ -66,6 +65,43 @@ for (const [device, viewport] of Object.entries({
       await expect(map.getByRole('progressbar', { name: 'Module 2 progress' })).toHaveAttribute('value', '1');
       await resume(page).click();
       await expect(heading(page)).toHaveText(firstModule.lessons[0].title);
+    });
+
+    test('navigation replaces a stale deep link and preserves the query and hashless history entries', async ({ page }) => {
+      await page.goto('/?source=qa#lesson/1.1');
+      await expect(heading(page)).toHaveText(firstModule.lessons[0].title);
+      await page.keyboard.press('j');
+      await expect(page).toHaveURL(/\?source=qa#lesson\/1\.2$/);
+      await page.reload();
+      await expect(heading(page)).toHaveText(firstModule.lessons[1].title);
+      await view(page).getByRole('button', { name: 'Open module quiz' }).click();
+      await expect(page).toHaveURL(/\?source=qa#quiz\/1$/);
+      await page.keyboard.press('k');
+      await expect(heading(page)).toHaveText('Scenario Exercise');
+      await expect(page).toHaveURL(/\?source=qa#scenario\/1$/);
+      await home(page);
+      await expect(page).toHaveURL(/\?source=qa$/);
+      await page.goBack();
+      await expect(heading(page)).toHaveText('Scenario Exercise');
+      await page.goForward();
+      await expect(heading(page)).toHaveText('Technical Fluency for Non-Engineers');
+      await view(page).getByRole('button', { name: 'Placement Check' }).click();
+      await expect(page).toHaveURL(/\?source=qa$/);
+      await page.reload();
+      await expect(heading(page)).toHaveText('Placement Check');
+    });
+
+    test('resume finds the previous unfinished visit after completion and reload', async ({ page }) => {
+      await page.goto('/#lesson/2.1');
+      await expect(heading(page)).toHaveText(modules[1].lessons[0].title);
+      await page.keyboard.press('j');
+      await expect(heading(page)).toHaveText(modules[1].lessons[1].title);
+      await page.keyboard.press('m');
+      await expect(view(page).getByRole('button', { name: 'Completed', exact: true })).toBeVisible();
+      await home(page);
+      await page.reload();
+      await resume(page).click();
+      await expect(heading(page)).toHaveText(modules[1].lessons[0].title);
     });
 
     test('explicit deep links load and Copy link shares each item, with a manual fallback', async ({ page }) => {
@@ -155,7 +191,7 @@ for (const [device, viewport] of Object.entries({
       await expect(shortcuts).toBeHidden();
     });
 
-    test('sidebar collapse state survives view changes', async ({ page }) => {
+    test('sidebar collapse state survives view changes and reload', async ({ page }) => {
       await page.goto('/');
       await expect(heading(page)).toBeVisible();
       const menu = page.getByRole('button', { name: 'Menu', exact: true });
@@ -167,6 +203,135 @@ for (const [device, viewport] of Object.entries({
       await view(page).getByRole('button', { name: /Start learning/ }).click();
       if (device === 'mobile') await menu.click();
       await expect(module).toHaveAttribute('aria-expanded', 'false');
+      await page.reload();
+      if (device === 'mobile') await menu.click();
+      await expect(module).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    test('overlays wrap focus both ways and Ctrl+K cannot replace the shortcut sheet', async ({ page }) => {
+      await page.goto('/');
+      await expect(heading(page)).toBeVisible();
+      const shortcuts = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+      const trigger = toolbar(page).getByRole('button', { name: 'Shortcuts' });
+      await trigger.click();
+      const close = shortcuts.getByRole('button', { name: 'Close' });
+      const toggle = shortcuts.getByRole('checkbox', { name: 'Single-key shortcuts' });
+      await expect(close).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(toggle).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(close).toBeFocused();
+      await page.keyboard.press('Control+k');
+      const search = page.getByRole('dialog', { name: 'Search the course' });
+      await expect(shortcuts).toBeVisible();
+      await expect(search).toBeHidden();
+      await page.keyboard.press('Escape');
+      await expect(trigger).toBeFocused();
+      await page.keyboard.press('Control+k');
+      const searchClose = search.getByRole('button', { name: 'Close' });
+      await expect(search.getByRole('searchbox')).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(searchClose).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(search.getByRole('listitem').last().getByRole('button')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(searchClose).toBeFocused();
+      await page.keyboard.press('Escape');
+      if (device === 'mobile') {
+        await page.getByRole('button', { name: 'Menu', exact: true }).click();
+        const drawerClose = page.getByRole('button', { name: 'Close menu' });
+        await expect(drawerClose).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(page.getByRole('button', { name: 'Import progress' })).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(drawerClose).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
+      }
+    });
+
+    test('single-key shortcut toggle persists without blocking modified shortcuts or Escape', async ({ page }) => {
+      await page.goto('/#lesson/1.1');
+      await expect(heading(page)).toHaveText(firstModule.lessons[0].title);
+      await page.keyboard.press('?');
+      const shortcuts = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+      const toggle = shortcuts.getByRole('checkbox', { name: 'Single-key shortcuts' });
+      await expect(toggle).toBeChecked();
+      await toggle.uncheck();
+      await page.keyboard.press('Escape');
+      await page.reload();
+      await expect(heading(page)).toHaveText(firstModule.lessons[0].title);
+      for (const key of ['j', 'k', 'm', '?', '/']) await page.keyboard.press(key);
+      await expect(heading(page)).toHaveText(firstModule.lessons[0].title);
+      await expect(view(page).getByRole('button', { name: 'Mark complete' })).toBeVisible();
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+      await page.keyboard.press('Control+k');
+      const search = page.getByRole('dialog', { name: 'Search the course' });
+      await expect(search.getByRole('searchbox')).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(search).toBeHidden();
+      await page.goto('/#quiz/1');
+      await expect(heading(page)).toHaveText('Quiz');
+      for (const key of ['1', '2', '3', '4']) await page.keyboard.press(key);
+      await expect(view(page).locator('[data-answered]')).toHaveCount(0);
+      await toolbar(page).getByRole('button', { name: 'Shortcuts' }).click();
+      await expect(toggle).not.toBeChecked();
+      await toggle.check();
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('1');
+      await expect(view(page).locator('[data-answered]')).toHaveCount(1);
+    });
+
+    test('corrupt stored completion values are ignored without losing valid entries', async ({ page }) => {
+      await page.addInitScript(() => {
+        localStorage.setItem('techFluencyV2Progress', JSON.stringify({
+          lessons: { '1.1': 'false', '1.2': true, '1.3': false },
+          quizzes: { 1: {}, 2: true },
+          scenarios: { 1: [], 2: true },
+        }));
+      });
+      await page.goto('/');
+      const map = view(page).getByRole('region', { name: 'Course Map' });
+      await expect(page.getByText('Saved progress could not be loaded.')).toBeVisible();
+      await expect(map.getByRole('progressbar', { name: 'Module 1 progress', exact: true })).toHaveAttribute('value', '1');
+      await expect(map.getByRole('progressbar', { name: 'Module 2 progress', exact: true })).toHaveAttribute('value', '2');
+      await map.getByRole('link', { name: /^1\./ }).click();
+      await expect(view(page).getByRole('button', { name: 'Mark complete' })).toBeVisible();
+    });
+
+    test('quiz draft and graded feedback persist on reload and clear upon progress replacement', async ({ page }) => {
+      await page.goto('/#quiz/1');
+      await expect(heading(page)).toHaveText('Quiz');
+      const cards = view(page).locator('.quiz-question');
+      const input = cards.first().getByRole('textbox');
+      const answer = firstQuestion.options[firstQuestion.correct];
+      await input.fill(answer);
+      await page.reload();
+      await expect(input).toHaveValue(answer);
+      await input.press('Enter');
+      for (const [index, question] of firstModule.quiz.questions.entries()) {
+        if (index > 0) await cards.nth(index).getByRole('button', { name: question.options[question.correct], exact: true }).click();
+      }
+      await page.reload();
+      await expect(view(page).locator('[data-answered]')).toHaveCount(firstModule.quiz.questions.length);
+      await expect(cards.first().locator('.recall-feedback')).toHaveText('Correct.');
+      await expect(view(page).locator('.practice-summary')).toContainText(firstQuestion.q);
+      await expect(view(page).getByRole('button', { name: 'Completed', exact: true })).toBeVisible();
+      await page.locator('#progress-file').setInputFiles({
+        name: 'reset.json', mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), progress: { lessons: {}, quizzes: {}, scenarios: {} } })),
+      });
+      await expect(view(page).getByRole('button', { name: 'Answer all questions' })).toBeVisible();
+      await page.reload();
+      await expect(input).toHaveValue('');
+      await expect(view(page).locator('[data-answered]')).toHaveCount(0);
+    });
+
+    if (device === 'mobile') test('the attribution link has a 44px touch target', async ({ page }) => {
+      await page.goto('/');
+      const author = page.getByRole('link', { name: 'Greg Oyan' });
+      await expect(author).toBeVisible();
+      expect((await author.boundingBox()).height).toBeGreaterThanOrEqual(44);
     });
 
     test('holding quiz and navigation keys acts only on the first keydown', async ({ page }) => {
@@ -201,6 +366,7 @@ for (const [device, viewport] of Object.entries({
       };
       await page.evaluate(progress => localStorage.setItem('techFluencyV2Progress', JSON.stringify(progress)), allButFinalQuiz);
       await page.reload();
+      await page.goto(`/#quiz/${finalModule.id}`);
       await expect(heading(page)).toHaveText('Quiz');
       await view(page).getByRole('button', { name: /Finish/ }).click();
       await expect(heading(page)).toHaveText('Completion Record');
@@ -304,6 +470,8 @@ for (const [device, viewport] of Object.entries({
       await expect(queue.getByText('Nothing is scheduled.')).toBeVisible();
       await page.goto('/#lesson/1.1');
       await expect(view(page).getByRole('heading', { name: 'End-of-Lesson Summary' })).toBeVisible();
+      await expect(view(page).locator('.practice-summary').getByText('No items to review.')).toBeVisible();
+      await expect(view(page).locator('.practice-summary')).not.toContainText(firstQuestion.q);
     });
 
     test('typed paraphrases and swapped roles require a self-check before affecting progress', async ({ page }) => {

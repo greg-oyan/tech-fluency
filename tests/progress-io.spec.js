@@ -70,6 +70,7 @@ test('imports a valid file through the keyboard, replaces progress, and persists
   await expect(page.locator('#progress-pct')).toHaveText('5%');
   expect(await downloadProgress(page)).toEqual(restored);
 
+  await page.getByRole('button', { name: 'Course Map', exact: true }).click();
   await page.locator('#progress-file').setInputFiles(backupFile(JSON.stringify(backup(empty))));
   await expect(status(page)).toHaveText('Progress imported.');
   await expect(page.getByRole('button', { name: /Start learning/ })).toBeVisible();
