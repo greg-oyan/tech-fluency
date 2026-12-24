@@ -1983,33 +1983,8 @@ function recallForm() {
   </div>`;
 }
 
-const recallStopWords = new Set('a an and as at be by does for from how in is it of on or that the their they this to was what when where which who will with you your'.split(' '));
-
-function recallWords(value) {
-  return value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-}
-
-function significantWords(words) {
-  return new Set(words.filter(word => !recallStopWords.has(word))
-    .map(word => word.length > 4 ? word.replace(/ies$/, 'y').replace(/([^s])s$/, '$1') : word));
-}
-
-function gradeRecall(value, question) {
-  const words = recallWords(value);
-  const normalized = words.join(' ');
-  const expected = question.options[question.correct];
-  const alternatives = question.options.filter((_, index) => index !== question.correct);
-  if (alternatives.some(option => recallWords(option).join(' ') === normalized)) return false;
-  if (recallWords(expected).join(' ') === normalized) return true;
-
-  const [lead, detail] = expected.split(' — ');
-  if (!detail || recallWords(lead).join(' ') !== normalized) return null;
-  const terms = significantWords(words);
-  const coveredByAlternative = alternatives.some(option => {
-    const other = significantWords(recallWords(option));
-    return [...terms].every(term => other.has(term));
-  });
-  return terms.size && !coveredByAlternative ? true : null;
+function normalizeRecall(value) {
+  return value.normalize('NFKC').toLowerCase().replace(/['’]/g, '').replace(/[\p{P}\s]+/gu, ' ').trim();
 }
 
 function wireRecall(card, question, attempt, feedback, respond) {
@@ -2017,11 +1992,17 @@ function wireRecall(card, question, attempt, feedback, respond) {
   const input = form.elements.recall;
   const selfCheck = card.querySelector('.recall-self-check');
   const gotIt = selfCheck.querySelector('[data-recall-correct]');
+  const expected = question.options[question.correct];
   const showSelfCheck = () => {
     lockRecall(card);
     card.querySelectorAll('.quiz-option').forEach(option => { option.disabled = true; });
     selfCheck.hidden = false;
-    feedback.textContent = `Compare your answer with the course answer: ${question.options[question.correct]}. Did you recall the same idea?`;
+    feedback.replaceChildren(...['Compare your answer with the course answer. Did you recall the same idea?',
+      `Your answer: ${attempt.draft}`, `Course answer: ${expected}`].map(text => {
+      const line = document.createElement('div');
+      line.textContent = text;
+      return line;
+    }));
   };
   const selfAssess = correct => {
     respond({ option: null, correct, selfAssessed: true });
@@ -2035,20 +2016,20 @@ function wireRecall(card, question, attempt, feedback, respond) {
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (attempt.answer || attempt.awaitingSelfCheck) return;
-    if (!recallWords(input.value).length) {
+    const normalized = normalizeRecall(input.value);
+    if (!normalized) {
       feedback.textContent = 'Type an answer or choose one of the options.';
       input.focus();
       return;
     }
     attempt.draft = input.value;
-    const correct = gradeRecall(input.value, question);
-    if (correct === null) {
+    if (normalized !== normalizeRecall(expected)) {
       attempt.awaitingSelfCheck = true;
       showSelfCheck();
       gotIt.focus();
       return;
     }
-    respond({ option: null, correct });
+    respond({ option: null, correct: true });
     if (input.isConnected && card.closest('.quiz-card')) input.focus();
   });
 }
@@ -2063,8 +2044,7 @@ function lockRecall(card) {
 function answerMessage(answer, question) {
   if (answer.correct) return 'Correct.';
   if (answer.selfAssessed) return 'Marked for review.';
-  const expected = question.options[question.correct];
-  return answer.option === null ? `Not quite. Key terms did not match the course answer: ${expected}` : `Not quite. Course answer: ${expected}`;
+  return `Not quite. Course answer: ${question.options[question.correct]}`;
 }
 
 function practiceSummary(mod, title, lesson = false) {

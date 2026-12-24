@@ -239,11 +239,13 @@ for (const [device, viewport] of Object.entries({
       await expect(first.locator('.quiz-explanation')).toBeHidden();
       await firstInput.fill(firstQuestion.options.find((_, index) => index !== firstQuestion.correct));
       await firstInput.press('Enter');
+      await expect(first.locator('[aria-live="polite"]')).toContainText('Compare your answer');
+      await first.getByRole('button', { name: 'Review again' }).click();
       await expect(first.locator('[aria-live="polite"]')).toContainText('Due now');
 
-      const right = secondQuestion.options[secondQuestion.correct].split(' — ')[0];
       const secondInput = second.getByRole('textbox', { name: 'Type your answer (Active Recall)' });
-      await secondInput.fill(`  ${right.toUpperCase()}!  `);
+      const right = `  ${secondQuestion.options[secondQuestion.correct].toUpperCase().replace(/[\p{P}\s]+/gu, '  ')}!  `;
+      await secondInput.fill(right);
       await secondInput.press('Enter');
       await expect(second.locator('[aria-live="polite"]')).toHaveText('Correct.');
       await view(page).getByRole('button', { name: 'Copy link' }).focus();
@@ -267,7 +269,7 @@ for (const [device, viewport] of Object.entries({
       await home(page);
       await resume(page).click();
       await expect(heading(page)).toHaveText('Quiz');
-      await expect(secondInput).toHaveValue(`  ${right.toUpperCase()}!  `);
+      await expect(secondInput).toHaveValue(right);
       await expect(second.locator('[aria-live="polite"]')).toHaveText('Correct.');
       await summary.getByRole('button', { name: 'Open review queue' }).click();
       await expect(card.getByRole('status')).toContainText('Returns tomorrow');
@@ -291,7 +293,8 @@ for (const [device, viewport] of Object.entries({
       const feedback = card => card.locator('[aria-live="polite"]');
       await answer(latency).fill('elapsed time for an operation');
       await answer(latency).press('Enter');
-      await expect(feedback(latency)).toContainText('How long an operation takes');
+      await expect(feedback(latency).getByText('Your answer: elapsed time for an operation', { exact: true })).toBeVisible();
+      await expect(feedback(latency).getByText('Course answer: How long an operation takes', { exact: true })).toBeVisible();
       await expect(latency.locator('.quiz-explanation')).toBeHidden();
       const latencyOptions = latency.getByRole('button').and(latency.locator('.quiz-option'));
       for (const option of await latencyOptions.all()) await expect(option).toBeDisabled();
