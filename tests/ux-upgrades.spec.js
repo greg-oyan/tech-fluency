@@ -187,6 +187,30 @@ for (const [device, viewport] of Object.entries({
       await expect(view(page).getByText('Course in progress', { exact: true })).toBeVisible();
     });
 
+    test('Back and Forward restore a placement retake and recommended navigation', async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('techFluencyV2Progress', JSON.stringify({
+        lessons: {}, quizzes: {}, scenarios: {},
+        placement: { completedAt: Date.now(), recommendedSkipModules: [2] },
+      })));
+      await page.goto('/#placement');
+      await view(page).getByRole('button', { name: 'Retake placement check' }).click();
+      await expect(heading(page)).toHaveText('Placement Check');
+      await page.goBack();
+      await expect(heading(page)).toHaveText('Your recommended path');
+      await page.goForward();
+      await expect(heading(page)).toHaveText('Placement Check');
+      await page.goBack();
+      await view(page).getByRole('button', { name: 'Start recommended path' }).click();
+      for (let i = 0; i < firstModule.lessons.length + 1; i++) await page.keyboard.press('j');
+      await expect(heading(page)).toHaveText('Quiz');
+      await page.keyboard.press('j');
+      await expect(heading(page)).toHaveText(modules[2].lessons[0].title);
+      await page.goBack();
+      await expect(heading(page)).toHaveText('Quiz');
+      await page.keyboard.press('j');
+      await expect(heading(page)).toHaveText(modules[2].lessons[0].title);
+    });
+
     test('search withholds course actions on load failure and recovers after retry', async ({ page }) => {
       await page.route('**/content/modules.json', route => route.abort(), { times: 1 });
       await page.goto('/');

@@ -1634,7 +1634,12 @@ function updateProgressBar() {
 // ═══════════════════════════════════════════════════════
 
 function viewState(item) {
-  return { view: item.type === 'landing' ? 'home' : item.type, id: item.lessonId ?? item.moduleId ?? null };
+  return {
+    view: item.type === 'landing' ? 'home' : item.type,
+    id: item.lessonId ?? item.moduleId ?? null,
+    ...(item.recommended ? { recommended: true } : {}),
+    ...(item.retake ? { retake: true } : {}),
+  };
 }
 
 function itemFromState(state) {
@@ -1643,8 +1648,15 @@ function itemFromState(state) {
 }
 
 function viewFromState(state) {
-  return itemFromState(state) ?? (state?.id == null && studyViews.some(([type]) => type === state?.view) ?
-    { type: state.view } : { type: 'landing' });
+  const item = itemFromState(state);
+  if (item) {
+    const skip = progress.placement?.recommendedSkipModules;
+    return state.recommended === true && skip && !skip.includes(item.moduleId) ? { ...item, recommended: true } : item;
+  }
+  if (state?.id == null && studyViews.some(([type]) => type === state?.view)) {
+    return state.view === 'placement' && state.retake === true ? { type: 'placement', retake: true } : { type: state.view };
+  }
+  return { type: 'landing' };
 }
 
 function viewFromHash(hash = location.hash) {
@@ -1658,11 +1670,14 @@ function viewHash(item) {
 }
 
 function navigateTo(view, focusHeading = true, historyMode = 'push') {
-  const previous = currentView ? viewHash(currentView) : null;
+  const previous = currentView ? viewState(currentView) : null;
   currentView = view;
   const state = viewState(view);
   if (historyMode === 'replace') history.replaceState(state, '');
-  else if (historyMode === 'push' && previous !== viewHash(view)) history.pushState(state, '');
+  else if (historyMode === 'push' && (previous?.view !== state.view || previous.id !== state.id ||
+      previous.recommended !== state.recommended || previous.retake !== state.retake)) {
+    history.pushState(state, '');
+  }
 
   if (state.id !== null) saveLastVisited({ view: state.view, id: state.id });
   renderSidebar();
