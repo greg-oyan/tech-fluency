@@ -1115,6 +1115,7 @@ summary { align-content: center; }
 // ═══════════════════════════════════════════════════════
 
 const STORAGE_KEY = 'techFluencyV2Progress';
+const LAST_VISITED_KEY = 'techFluencyLastVisited';
 const MIGRATION_FLAG = 'techFluencyAgentsV2MigrationDone';
 const PROGRESS_VERSION = 2;
 const PROGRESS_MAPS = { lesson: 'lessons', quiz: 'quizzes', scenario: 'scenarios' };
@@ -1245,7 +1246,6 @@ function readStudyProgress(saved) {
     placement: isPlacementResult(saved.placement) ? saved.placement : null,
     simulation: isSimulationHistory(saved.simulation) ? saved.simulation : [],
     artifactsReviewed: isArtifactHistory(saved.artifactsReviewed) ? saved.artifactsReviewed : [],
-    lastVisited: isMap(saved.lastVisited) ? saved.lastVisited : null,
   };
 }
 
@@ -1278,7 +1278,25 @@ function showProgressStatus(message) {
   status.hidden = !message;
 }
 
+function loadLastVisited() {
+  try {
+    const saved = localStorage.getItem(LAST_VISITED_KEY);
+    return saved === null ? JSON.parse(localStorage.getItem(STORAGE_KEY))?.lastVisited : JSON.parse(saved);
+  } catch {
+    return null;
+  }
+}
+
+function saveLastVisited(state) {
+  lastVisited = state;
+  try {
+    if (state) localStorage.setItem(LAST_VISITED_KEY, JSON.stringify(state));
+    else localStorage.removeItem(LAST_VISITED_KEY);
+  } catch { /* resume is best-effort */ }
+}
+
 let progress = loadProgress();
+let lastVisited = loadLastVisited();
 let currentView = null;
 const collapsedModules = new Set();
 const quizAttempts = new Map();
@@ -1465,6 +1483,7 @@ async function importProgress(file) {
     currentView = { ...currentView, recommended: false };
   }
   const saved = saveProgress(progress, { markMigrated: true });
+  saveLastVisited(null);
   renderSidebar();
   renderContent();
   showProgressFileStatus(saved ? 'Progress imported.' : 'Progress imported for this visit only; it could not be saved.', !saved);
@@ -1645,10 +1664,7 @@ function navigateTo(view, focusHeading = true, historyMode = 'push') {
   if (historyMode === 'replace') history.replaceState(state, '');
   else if (historyMode === 'push' && previous !== viewHash(view)) history.pushState(state, '');
 
-  if (state.id !== null && (progress.lastVisited?.id !== state.id || progress.lastVisited.view !== state.view)) {
-    progress.lastVisited = state;
-    saveProgress(progress);
-  }
+  if (state.id !== null) saveLastVisited({ view: state.view, id: state.id });
   renderSidebar();
 
   // Close mobile sidebar
@@ -1786,7 +1802,7 @@ function renderLanding(el) {
       <h1>Technical Fluency for Non-Engineers</h1>
       <p>The complete guide to understanding software, infrastructure, data, AI, and how to work effectively with technical teams. No coding required.</p>
       <button class="btn-nav primary" onclick="startOrResume()">
-        ${itemFromState(progress.lastVisited) || done > 0 ? 'Resume where you left off' : 'Start learning'} →
+        ${itemFromState(lastVisited) || done > 0 ? 'Resume where you left off' : 'Start learning'} →
       </button>
       <div class="study-links">
         <button class="btn-nav" onclick="navigateTo({type:'placement'})">Placement Check</button>
@@ -2985,8 +3001,8 @@ function findFirstIncomplete() {
 }
 
 function startOrResume() {
-  const lastVisited = itemFromState(progress.lastVisited);
-  const item = lastVisited && !isItemComplete(lastVisited) ? lastVisited : findFirstIncomplete();
+  const visitedItem = itemFromState(lastVisited);
+  const item = visitedItem && !isItemComplete(visitedItem) ? visitedItem : findFirstIncomplete();
   if (item) {
     navigateTo(item);
   } else {

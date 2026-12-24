@@ -89,6 +89,23 @@ for (const [device, viewport] of Object.entries({
       await expect(heading(page)).toHaveText('Technical Fluency for Non-Engineers');
     });
 
+    test('navigation in an older tab preserves progress recorded in another tab', async ({ page, context }) => {
+      const other = await context.newPage();
+      await Promise.all([page.goto('/'), other.goto('/#lesson/1.1')]);
+      await expect(heading(page)).toHaveText('Technical Fluency for Non-Engineers');
+      await view(other).getByRole('button', { name: 'Mark complete' }).click();
+      await view(other).getByRole('button', { name: 'Completed', exact: true }).waitFor();
+      const storedProgress = tab => tab.evaluate(() => localStorage.getItem('techFluencyV2Progress'));
+      const before = await storedProgress(other);
+      expect(JSON.parse(before).lessons['1.1']).toBe(true);
+      await view(page).getByRole('link', { name: '2. How Software Gets Built' }).click();
+      await expect(heading(page)).toHaveText(modules[1].lessons[0].title);
+      expect(await storedProgress(page)).toBe(before);
+      await other.goto('/');
+      await resume(other).click();
+      await expect(heading(other)).toHaveText(modules[1].lessons[0].title);
+    });
+
     test('fuzzy search, empty results, shortcut help and lesson shortcuts work with a keyboard', async ({ page }) => {
       await page.goto('/');
       await expect(heading(page)).toBeVisible();
