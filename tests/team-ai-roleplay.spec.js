@@ -202,6 +202,7 @@ for (const width of [1440, 390]) {
     await view(page).getByRole('button', { name: 'Load illustrative sample cohort' }).click();
     await view(page).locator('.team-guide summary').first().click();
     await check();
+    if (width === 390) await page.getByRole('button', { name: 'Menu', exact: true }).click();
     await page.getByRole('button', { name: 'Course Map', exact: true }).click();
     await openFromLanding(page, roleplayName);
     await check();

@@ -3,11 +3,88 @@ const modules = require('../content/modules.json');
 
 const view = page => page.locator('#content');
 const heading = page => view(page).getByRole('heading', { level: 1 });
-const toolbar = page => page.getByRole('navigation', { name: 'Course controls' });
-const home = page => toolbar(page).getByRole('button', { name: 'Course Map' }).click();
+const menu = page => page.getByRole('button', { name: 'Menu', exact: true });
+const sidebarButton = (page, name) => page.getByRole('complementary').getByRole('button', { name, exact: true });
+async function openSidebarControl(page, name) {
+  const trigger = page.locator('#hamburger');
+  if (await trigger.isVisible() && await trigger.getAttribute('aria-expanded') === 'false') await trigger.click();
+  await sidebarButton(page, name).click();
+}
+const home = page => openSidebarControl(page, 'Course Map');
 const resume = page => view(page).getByRole('button', { name: /Resume where you left off/ });
 const [firstModule] = modules;
 const [firstQuestion, secondQuestion] = firstModule.quiz.questions;
+
+for (const [name, width, hasTouch, showHints] of [
+  ['desktop at the breakpoint', 768, false, true],
+  ['wide touch device', 1440, true, false],
+  ['narrow viewport with a mouse', 767, false, false],
+  ['touch phone', 390, true, false],
+]) {
+  test.describe(name, () => {
+    test.use({ viewport: { width, height: 900 }, hasTouch });
+
+    test('course controls are compact and keyboard hints match the device', async ({ page }) => {
+      await page.goto('/');
+      await expect(heading(page)).toBeVisible();
+      const searchButton = sidebarButton(page, 'Search');
+      const search = page.getByRole('dialog', { name: 'Search the course' });
+      const shortcuts = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+
+      if (width < 768) {
+        await expect(page.getByRole('banner').getByRole('button')).toHaveCount(1);
+        await expect(page.getByRole('banner').getByRole('button', { name: 'Menu' })).toBeVisible();
+        await expect(searchButton).toBeHidden();
+        await menu(page).click();
+      }
+      await expect(page.getByRole('button', { name: 'Search', exact: true })).toHaveCount(1);
+      await expect(searchButton).toBeVisible();
+      if (showHints) {
+        await expect(searchButton).toHaveAttribute('title', /Ctrl\+K|⌘\+K/);
+      } else {
+        await expect(searchButton).not.toHaveAttribute('title', /.+/);
+        await expect(searchButton).not.toHaveAttribute('aria-keyshortcuts', /.+/);
+      }
+      const footer = page.locator('.sidebar-footer');
+      await expect(footer.getByRole('button', { name: 'Reading' })).toBeVisible();
+      const shortcutsButton = footer.getByRole('button', { name: 'Shortcuts' });
+
+      await searchButton.click();
+      await search.getByRole('searchbox').fill('keyboard shortcuts');
+      const searchHint = search.locator('kbd').first();
+      if (showHints) await expect(searchHint).toBeVisible();
+      else await expect(searchHint).toBeHidden();
+      await page.keyboard.press('Escape');
+
+      await shortcutsButton.click();
+      const shortcutHelp = shortcuts.locator('.shortcut-list');
+      if (showHints) await expect(shortcutHelp).toBeVisible();
+      else await expect(shortcutHelp).toBeHidden();
+    });
+  });
+}
+
+test.describe('short landscape viewport', () => {
+  test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+
+  test('scrolling the sidebar reaches the course footer and progress controls', async ({ page }) => {
+    await page.goto('/');
+    await expect(heading(page)).toBeVisible();
+    const footer = page.locator('.sidebar-footer');
+    const reading = footer.getByRole('button', { name: 'Reading' });
+    await expect(reading).not.toBeInViewport();
+    await page.mouse.move(16, 22);
+    await page.mouse.wheel(0, 840);
+    for (const name of ['Course Map', 'Reading', 'Shortcuts']) {
+      await expect(footer.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+    }
+    for (const name of ['Export progress', 'Import progress']) {
+      await expect(sidebarButton(page, name)).toBeInViewport({ ratio: 1 });
+    }
+    await reading.tap();
+    await expect(page.getByRole('dialog', { name: 'Reading settings' })).toBeVisible();
+  });
+});
 
 for (const [device, viewport] of Object.entries({
   desktop: { width: 1440, height: 900 },
@@ -29,7 +106,7 @@ for (const [device, viewport] of Object.entries({
       const lesson = view(page).locator('.lesson-body');
       const standardSize = await lesson.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
       const reading = page.getByRole('dialog', { name: 'Reading settings' });
-      await toolbar(page).getByRole('button', { name: 'Reading' }).click();
+      await openSidebarControl(page, 'Reading');
       await reading.getByRole('button', { name: 'Light', exact: true }).click();
       await reading.getByRole('button', { name: 'A+ Larger', exact: true }).click();
       await reading.getByRole('button', { name: 'Serif', exact: true }).click();
@@ -212,8 +289,8 @@ for (const [device, viewport] of Object.entries({
       await page.goto('/');
       await expect(heading(page)).toBeVisible();
       const shortcuts = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
-      const trigger = toolbar(page).getByRole('button', { name: 'Shortcuts' });
-      await trigger.click();
+      const trigger = sidebarButton(page, 'Shortcuts');
+      await openSidebarControl(page, 'Shortcuts');
       const close = shortcuts.getByRole('button', { name: 'Close' });
       const toggle = shortcuts.getByRole('checkbox', { name: 'Single-key shortcuts' });
       await expect(close).toBeFocused();
@@ -274,10 +351,11 @@ for (const [device, viewport] of Object.entries({
       await expect(heading(page)).toHaveText('Quiz');
       for (const key of ['1', '2', '3', '4']) await page.keyboard.press(key);
       await expect(view(page).locator('[data-answered]')).toHaveCount(0);
-      await toolbar(page).getByRole('button', { name: 'Shortcuts' }).click();
+      await openSidebarControl(page, 'Shortcuts');
       await expect(toggle).not.toBeChecked();
       await toggle.check();
       await page.keyboard.press('Escape');
+      if (device === 'mobile') await page.keyboard.press('Escape');
       await page.keyboard.press('1');
       await expect(view(page).locator('[data-answered]')).toHaveCount(1);
     });
@@ -401,14 +479,15 @@ for (const [device, viewport] of Object.entries({
       await page.route('**/content/modules.json', route => route.abort(), { times: 1 });
       await page.goto('/');
       await expect(view(page).getByRole('heading', { name: 'The course could not be loaded.' })).toBeVisible();
-      await toolbar(page).getByRole('button', { name: 'Search', exact: true }).click();
+      await openSidebarControl(page, 'Search');
       const search = page.getByRole('dialog', { name: 'Search the course' });
       await expect(search.getByText('Course search is unavailable until the course loads.')).toBeVisible();
       await expect(search.getByRole('listitem')).toHaveCount(0);
       await page.keyboard.press('Escape');
+      if (device === 'mobile') await page.keyboard.press('Escape');
       await view(page).getByRole('button', { name: 'Retry', exact: true }).click();
       await expect(heading(page)).toHaveText('Technical Fluency for Non-Engineers');
-      await toolbar(page).getByRole('button', { name: 'Search', exact: true }).click();
+      await openSidebarControl(page, 'Search');
       await search.getByRole('button', { name: 'Review Missed Ideas', exact: true }).click();
       await expect(heading(page)).toHaveText('Review Missed Ideas');
     });
