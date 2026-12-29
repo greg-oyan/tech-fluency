@@ -15,7 +15,7 @@ A free course for people who work with software teams but don't write code. 43 s
 
 ## Why it matters
 
-"learn to code" is the wrong advice for most managers. They need to understand how software gets built, ask better questions, and tell when an answer doesn't add up.
+"Learn to code" is the wrong advice for most managers. They need to understand how software gets built, ask better questions, and tell when an answer doesn't add up.
 
 ## Status
 
