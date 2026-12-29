@@ -64,6 +64,28 @@ for (const [name, width, hasTouch, showHints] of [
   });
 }
 
+test.describe('short landscape viewport', () => {
+  test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+
+  test('scrolling the sidebar reaches the course footer and progress controls', async ({ page }) => {
+    await page.goto('/');
+    await expect(heading(page)).toBeVisible();
+    const footer = page.locator('.sidebar-footer');
+    const reading = footer.getByRole('button', { name: 'Reading' });
+    await expect(reading).not.toBeInViewport();
+    await page.mouse.move(16, 22);
+    await page.mouse.wheel(0, 840);
+    for (const name of ['Course Map', 'Reading', 'Shortcuts']) {
+      await expect(footer.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+    }
+    for (const name of ['Export progress', 'Import progress']) {
+      await expect(sidebarButton(page, name)).toBeInViewport({ ratio: 1 });
+    }
+    await reading.tap();
+    await expect(page.getByRole('dialog', { name: 'Reading settings' })).toBeVisible();
+  });
+});
+
 for (const [device, viewport] of Object.entries({
   desktop: { width: 1440, height: 900 },
   mobile: { width: 390, height: 844 },
