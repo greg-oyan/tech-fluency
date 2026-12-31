@@ -183,7 +183,14 @@ body {
 .module-group { margin-bottom: 2px; }
 
 .study-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0; }
-.landing .study-links { justify-content: center; }
+.landing-hint { color: var(--text-secondary); }
+.link-button { border: 0; padding: 4px 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sidebar-tools { border-top: 1px solid var(--border); flex: none; }
+.sidebar-tools > summary { padding: 14px 20px; cursor: pointer; font-size: 0.875rem; color: var(--text-secondary); }
+.sidebar-tools > summary:hover { color: var(--text); background: var(--bg-hover); }
+.sidebar-tools-panel { max-height: 52vh; overflow-y: auto; }
+@media (max-height: 560px) { .sidebar-tools-panel { max-height: none; } }
+.landing h1 { text-wrap: balance; }
 .study-nav { padding: 4px 12px; border-top: 1px solid var(--border); }
 .study-nav .lesson-btn { padding-left: 8px; }
 .study-nav [aria-current="page"] { color: var(--accent); }
@@ -1047,6 +1054,9 @@ summary { align-content: center; }
     </div>
   </div>
   <nav class="sidebar-nav" id="sidebar-nav" aria-label="Course modules"></nav>
+  <details class="sidebar-tools" id="sidebar-tools">
+    <summary>Practice tools and settings</summary>
+    <div class="sidebar-tools-panel">
   <nav class="study-nav" id="study-nav" aria-label="Study tools"></nav>
   <footer class="sidebar-footer">
     <button class="btn-nav" type="button" id="course-home">Course Map</button>
@@ -1059,6 +1069,8 @@ summary { align-content: center; }
     <input id="progress-file" type="file" accept=".json,application/json" hidden>
     <p id="progress-file-status" aria-live="polite"></p>
   </div>
+    </div>
+  </details>
 </aside>
 
 <!-- Mobile top bar -->
@@ -1872,19 +1884,12 @@ function renderLanding(el) {
   el.innerHTML = `
     <div class="lesson-content landing">
       <div class="landing-icon">&#128218;</div>
-      <h1>Technical Fluency for Non-Engineers</h1>
+      <h1>Technical Fluency for Non&#8209;Engineers</h1>
       <p>The complete guide to understanding software, infrastructure, data, AI, and how to work effectively with technical teams. No coding required.</p>
       <button class="btn-nav primary" onclick="startOrResume()">
         ${recentVisits.some(itemFromState) || done > 0 ? 'Resume where you left off' : 'Start learning'} →
       </button>
-      <div class="study-links">
-        <button class="btn-nav" onclick="navigateTo({type:'placement'})">Placement Check</button>
-        <button class="btn-nav" onclick="navigateTo({type:'review'})">Review Missed Ideas</button>
-        <button class="btn-nav" onclick="navigateTo({type:'simulation'})">Project Simulation</button>
-        <button class="btn-nav" onclick="navigateTo({type:'artifacts'})">Real Artifacts</button>
-        <button class="btn-nav" onclick="navigateTo({type:'team'})">Team Edition</button>
-        <button class="btn-nav" onclick="navigateTo({type:'roleplay'})">AI Role-Play (Optional)</button>
-      </div>
+      <p class="landing-hint">Know some of this already? <button class="link-button" onclick="navigateTo({type:'placement'})">Take the placement check</button></p>
       <div class="landing-stats">
         <span><strong>11</strong> Modules</span>
         <span><strong>43</strong> Lessons</span>
@@ -1900,6 +1905,16 @@ function renderLanding(el) {
             <progress value="${done}" max="${total}" aria-label="Module ${mod.id} progress"></progress>
             <small>${done} / ${total} complete</small></li>`;
         }).join('')}</ul>
+      </section>
+      <section class="course-map" aria-labelledby="practice-title">
+        <h2 id="practice-title">Put it to work</h2>
+        <ul class="study-links">
+          <li><button class="btn-nav" onclick="navigateTo({type:'simulation'})">Project Simulation</button><small>Make the calls on a software project, day by day.</small></li>
+          <li><button class="btn-nav" onclick="navigateTo({type:'artifacts'})">Real Artifacts</button><small>Read the kind of documents engineers actually send.</small></li>
+          <li><button class="btn-nav" onclick="navigateTo({type:'review'})">Review Missed Ideas</button><small>Questions you got wrong come back until they stick.</small></li>
+          <li><button class="btn-nav" onclick="navigateTo({type:'team'})">Team Edition</button><small>Facilitator guides for running this with a group.</small></li>
+          <li><button class="btn-nav" onclick="navigateTo({type:'roleplay'})">AI Role-Play (Optional)</button><small>Practice hard conversations with your own AI key.</small></li>
+        </ul>
       </section>
     </div>
   `;
@@ -3145,7 +3160,7 @@ window.addEventListener('offline', updateOfflineStatus);
 const readingKey = 'techFluencyReadingPreferences';
 const preferredScheme = matchMedia('(prefers-color-scheme: dark)');
 const readingControls = {
-  theme: ['system', 'light', 'dark'],
+  theme: ['dark', 'light', 'system'], // Dark is the designed look; the first choice is the default.
   size: ['default', 'small', 'large'],
   font: ['sans', 'serif'],
 };
@@ -3153,6 +3168,13 @@ let readingPreferences;
 try { readingPreferences = JSON.parse(localStorage.getItem(readingKey)); } catch { /* use defaults */ }
 readingPreferences = Object.fromEntries(Object.entries(readingControls).map(([name, choices]) =>
   [name, choices.includes(readingPreferences?.[name]) ? readingPreferences[name] : choices[0]]));
+
+const toolsPanel = document.getElementById('sidebar-tools');
+const toolsKey = 'techFluencyToolsOpen';
+try { toolsPanel.open = localStorage.getItem(toolsKey) === 'true'; } catch { /* closed by default */ }
+toolsPanel.addEventListener('toggle', () => {
+  try { localStorage.setItem(toolsKey, String(toolsPanel.open)); } catch { /* for this visit only */ }
+});
 
 function applyReadingPreferences() {
   const { theme, size, font } = readingPreferences;
