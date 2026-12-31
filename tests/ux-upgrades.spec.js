@@ -606,6 +606,7 @@ test('a first visit is dark, with the lesson list in full view and the tools tuc
   expect(list.height).toBeGreaterThan(600);
   await page.getByText('Practice tools and settings').click();
   await expect(page.getByRole('button', { name: 'Export progress' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('techFluencyToolsOpen'))).toBe('true');
   await page.reload();
   await expect(page.getByRole('button', { name: 'Export progress' })).toBeVisible();
   await context.close();
