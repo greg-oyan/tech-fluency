@@ -595,3 +595,19 @@ for (const [device, viewport] of Object.entries({
     });
   });
 }
+
+test('a first visit is dark, with the lesson list in full view and the tools tucked away', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, colorScheme: 'light', viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('button', { name: 'Export progress' })).toBeHidden();
+  const list = await page.locator('#sidebar-nav').boundingBox();
+  expect(list.height).toBeGreaterThan(600);
+  await page.getByText('Practice tools and settings').click();
+  await expect(page.getByRole('button', { name: 'Export progress' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('techFluencyToolsOpen'))).toBe('true');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Export progress' })).toBeVisible();
+  await context.close();
+});
