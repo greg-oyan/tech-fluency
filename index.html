@@ -1884,7 +1884,7 @@ function renderLanding(el) {
   el.innerHTML = `
     <div class="lesson-content landing">
       <div class="landing-icon">&#128218;</div>
-      <h1>Technical Fluency for Non&#8209;Engineers</h1>
+      <h1>Technical Fluency for <span style="white-space:nowrap">Non-Engineers</span></h1>
       <p>The complete guide to understanding software, infrastructure, data, AI, and how to work effectively with technical teams. No coding required.</p>
       <button class="btn-nav primary" onclick="startOrResume()">
         ${recentVisits.some(itemFromState) || done > 0 ? 'Resume where you left off' : 'Start learning'} →
